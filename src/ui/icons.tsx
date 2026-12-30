@@ -49,3 +49,38 @@ export function UserIcon({ className = 'size-6' }: Props) {
     </svg>
   );
 }
+
+const tab = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+export function HomeIcon({ className = 'size-6' }: Props) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className} {...tab}>
+      <path d="M4 11.5 12 4l8 7.500V20h-5v-5h-6v5H4Z" />
+    </svg>
+  );
+}
+
+export function ChartIcon({ className = 'size-6' }: Props) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className} {...tab}>
+      <path d="M5 20v-6M12 20V5M19 20v-9" />
+    </svg>
+  );
+}
+
+export function ListIcon({ className = 'size-6' }: Props) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className} {...tab}>
+      <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+    </svg>
+  );
+}
+
+export function GearIcon({ className = 'size-6' }: Props) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className} {...tab}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v2.500M12 18.500V21M3 12h2.500M18.500 12H21M5.600 5.600l1.800 1.800M16.600 16.600l1.800 1.800M5.600 18.400l1.800-1.800M16.600 7.400l1.800-1.800" />
+    </svg>
+  );
+}

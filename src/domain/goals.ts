@@ -81,7 +81,8 @@ export function computeAnnualGoal(logs: WorkoutLog[], year: number, today: strin
 /** As metas anuais começam a valer neste ano; antes dele o app já mostra o ano de estreia. */
 export const FIRST_GOAL_YEAR = 2027;
 
-export const goalYearFor = (today: string): number => Math.max(yearOfKey(today), FIRST_GOAL_YEAR);
+export const goalYearFor = (today: string, firstYear: number = FIRST_GOAL_YEAR): number =>
+  Math.max(yearOfKey(today), firstYear);
 
 export interface WeeklyConsistency {
   /** Semanas que atingiram o mínimo de treinos. */

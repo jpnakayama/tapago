@@ -1,6 +1,9 @@
+import type { ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useSyncState } from '../data/syncManager';
+import { useDemo } from '../lib/demo';
 import { useTheme } from '../lib/theme';
-import { DumbbellIcon } from './icons';
+import { ChartIcon, DumbbellIcon, GearIcon, HomeIcon, ListIcon } from './icons';
 import { phraseOfTheDay } from './phrases';
 import { useToday } from './useToday';
 
@@ -22,51 +25,63 @@ const NAV = {
   },
 } as const;
 
-/** Telas principais com a barra inferior: Início, Registrar (halter em destaque) e Fichas. */
+/** Telas principais com a barra inferior: duas abas, o botão de registrar e mais duas abas. */
 export function Layout() {
   const navigate = useNavigate();
   const today = useToday();
+  const demo = useDemo();
   const nav = NAV[useTheme()];
+  const syncFailed = useSyncState().status === 'error';
   const registering = useLocation().pathname.startsWith('/registrar');
-  const tab = ({ isActive }: { isActive: boolean }) =>
-    `flex h-full flex-col items-center justify-center gap-0.5 text-xs ${isActive ? nav.on : nav.off}`;
+
+  const tab = (to: string, label: string, icon: ReactNode, alert = false) => (
+    <li>
+      <NavLink
+        to={to}
+        end={to === '/'}
+        className={({ isActive }) =>
+          `relative flex h-full flex-col items-center justify-center gap-0.5 text-[0.6875rem] ${isActive ? nav.on : nav.off}`
+        }
+      >
+        <span className="relative">
+          {icon}
+          {alert && <span className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-danger" />}
+        </span>
+        {label}
+        {alert && <span className="sr-only"> (falha ao sincronizar)</span>}
+      </NavLink>
+    </li>
+  );
 
   return (
     <>
+      {demo && (
+        <p className="sticky top-0 z-10 bg-accent px-4 py-1.5 text-center text-xs font-semibold text-bg">
+          Demonstração · dados fictícios de 2026
+        </p>
+      )}
       <Outlet />
 
       <nav aria-label="Seções" className={`fixed inset-x-0 bottom-0 z-10 ${nav.wrap}`}>
-        <ul className={`mx-auto grid h-16 max-w-md grid-cols-3 ${nav.bar}`}>
-          <li>
-            <NavLink to="/" end className={tab}>
-              <span aria-hidden className="text-lg leading-none">
-                ▦
-              </span>
-              Início
-            </NavLink>
-          </li>
+        <ul className={`mx-auto grid h-16 max-w-md grid-cols-5 ${nav.bar}`}>
+          {tab('/', 'Início', <HomeIcon />)}
+          {tab('/estatisticas', 'Estatísticas', <ChartIcon />)}
           <li className="relative">
             <button
               type="button"
               onClick={() => navigate('/registrar')}
               aria-label="Registrar treino"
               aria-current={registering ? 'page' : undefined}
-              className={`absolute inset-x-0 -top-5 flex flex-col items-center gap-0.5 text-xs font-semibold ${nav.phrase}`}
+              className={`absolute inset-x-0 -top-5 flex flex-col items-center gap-0.5 text-[0.6875rem] font-semibold ${nav.phrase}`}
             >
               <span className="grid size-14 place-items-center rounded-full bg-accent text-bg shadow-lg ring-4 ring-bg">
                 <DumbbellIcon />
               </span>
-              <span className="max-w-full truncate px-1">{phraseOfTheDay(today)}</span>
+              <span className="max-w-full truncate">{phraseOfTheDay(today)}</span>
             </button>
           </li>
-          <li>
-            <NavLink to="/fichas" className={tab}>
-              <span aria-hidden className="text-lg leading-none">
-                ☰
-              </span>
-              Fichas
-            </NavLink>
-          </li>
+          {tab('/fichas', 'Fichas', <ListIcon />)}
+          {tab('/config', 'Ajustes', <GearIcon />, syncFailed)}
         </ul>
       </nav>
     </>
