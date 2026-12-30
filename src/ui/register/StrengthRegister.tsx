@@ -197,7 +197,7 @@ function QuickSheet({ routine, date: initialDate, today, onClose }: { routine: S
             {error}
           </p>
         )}
-        <button type="submit" className="rounded-xl bg-accent px-4 py-3 font-semibold text-bg">
+        <button type="submit" className="btn btn-primary">
           Salvar treino
         </button>
       </form>

@@ -17,7 +17,7 @@ interface Props {
 }
 
 const card = 'rounded-2xl border border-line bg-surface p-4';
-const heading = 'mb-2 text-sm font-semibold uppercase tracking-wide text-muted';
+const heading = 'section-title mb-2';
 
 /** Configurações: conta, sincronização e aparência. Novas opções entram aqui. */
 export function Settings({ email, onSignOut }: Props) {
@@ -63,7 +63,7 @@ export function Settings({ email, onSignOut }: Props) {
               type="button"
               onClick={() => requestSync(0)}
               disabled={sync.status === 'syncing'}
-              className="shrink-0 rounded-lg bg-surface-2 px-3 py-2 text-sm disabled:opacity-50"
+              className="btn btn-quiet shrink-0 px-4 py-2 text-sm"
             >
               Sincronizar
             </button>
@@ -76,7 +76,7 @@ export function Settings({ email, onSignOut }: Props) {
         <div className={card}>
           <p className="break-all">{email ?? 'Sem conta — o app está rodando só neste aparelho.'}</p>
           {onSignOut && (
-            <button type="button" onClick={onSignOut} className="mt-3 w-full rounded-xl border border-danger/50 py-3 font-medium text-danger">
+            <button type="button" onClick={onSignOut} className="btn mt-3 w-full border border-danger/50 text-danger">
               Sair da conta
             </button>
           )}

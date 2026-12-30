@@ -20,10 +20,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[92dvh] w-full max-w-md flex-col rounded-t-3xl border border-b-0 border-line bg-surface"
+        className="sheet flex max-h-[92dvh] w-full max-w-md flex-col bg-surface"
       >
         <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
-          <h2 className="text-lg font-semibold first-letter:uppercase">{title}</h2>
+          <h2 className="display text-xl first-letter:uppercase">{title}</h2>
           <button
             type="button"
             onClick={onClose}

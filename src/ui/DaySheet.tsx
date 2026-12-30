@@ -35,7 +35,7 @@ export function DaySheet({ date, day, onClose, onAdd, onEdit }: Props) {
                     </span>
                     <span className="text-xs text-muted">Editar ›</span>
                   </div>
-                  <h3 className="mt-2 font-semibold">{log.title}</h3>
+                  <h3 className="display mt-2 text-lg">{log.title}</h3>
                   <p className="mt-1 text-sm text-muted">
                     {[
                       log.durationMinutes ? `${log.durationMinutes} min` : null,
@@ -62,7 +62,7 @@ export function DaySheet({ date, day, onClose, onAdd, onEdit }: Props) {
       <button
         type="button"
         onClick={onAdd}
-        className="mt-4 w-full rounded-xl bg-accent px-4 py-3 font-semibold text-bg"
+        className="btn btn-primary mt-4 w-full"
       >
         {day ? 'Registrar outro treino' : 'Registrar treino'}
       </button>

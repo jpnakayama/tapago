@@ -90,7 +90,7 @@ export function StrengthRun() {
     return (
       <main className="mx-auto max-w-md p-6">
         <p className="text-muted">Ficha não encontrada.</p>
-        <button type="button" onClick={() => navigate('/registrar/musculacao')} className="mt-4 rounded-xl bg-surface-2 px-4 py-3">
+        <button type="button" onClick={() => navigate('/registrar/musculacao')} className="btn btn-quiet mt-4">
           Voltar
         </button>
       </main>
@@ -445,7 +445,7 @@ function FinishSheet({ routine, session, onClose, onSaved }: FinishProps) {
             {error}
           </p>
         )}
-        <button type="submit" className="rounded-xl bg-accent px-4 py-3 font-semibold text-bg">
+        <button type="submit" className="btn btn-primary">
           Salvar treino
         </button>
       </form>

@@ -10,8 +10,8 @@ interface Props {
   allowCustom?: boolean;
 }
 
-export const chipClass = (on: boolean) =>
-  `rounded-full border px-3 py-2 text-sm ${on ? 'border-accent bg-accent/15 text-ink' : 'border-line text-muted'}`;
+/** Etiqueta de seleção; a forma (quadrada ou pílula) vem do tema, no index.css. */
+export const chipClass = (on: boolean) => (on ? 'chip chip-on' : 'chip');
 
 export const fieldClass =
   'w-full rounded-xl border border-line bg-bg px-4 py-3 text-ink outline-none focus:border-accent';
@@ -72,7 +72,7 @@ export function MusclePicker({ groups, custom, onChange, legend = 'Grupos muscul
             aria-label="Outro grupo muscular"
             className={fieldClass}
           />
-          <button type="button" onClick={add} className="shrink-0 rounded-xl bg-surface-2 px-4 text-sm">
+          <button type="button" onClick={add} className="btn btn-quiet shrink-0 px-4 py-0 text-sm">
             Adicionar
           </button>
         </div>

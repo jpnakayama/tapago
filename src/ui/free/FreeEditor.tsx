@@ -4,6 +4,7 @@ import { repos } from '../../data/repository';
 import { MUSCLE_GROUPS, type FreeStepType, type FreeTimerStep, type FreeWorkoutTemplate, type MuscleGroup } from '../../domain/schema';
 import { newId } from '../../lib/date';
 import { MusclePicker, chipClass, fieldClass, labelClass } from '../MusclePicker';
+import { PageHeader } from '../register/PageHeader';
 import { formatDuration } from './format';
 
 /** Bloco em edição: a duração fica como texto até salvar. */
@@ -155,12 +156,7 @@ export function FreeEditor() {
 
   return (
     <main className="mx-auto max-w-md p-4 pb-10">
-      <header className="mb-4 flex items-center gap-3">
-        <button type="button" onClick={() => navigate('/livre')} aria-label="Voltar" className="grid size-10 place-items-center rounded-full bg-surface-2 text-lg">
-          ‹
-        </button>
-        <h1 className="text-xl font-bold">{!source ? 'Novo circuito' : isPreset ? 'Personalizar circuito' : 'Editar circuito'}</h1>
-      </header>
+      <PageHeader title={!source ? 'Novo circuito' : isPreset ? 'Personalizar circuito' : 'Editar circuito'} backTo="/livre" />
 
       {isPreset && (
         <p className="mb-4 rounded-xl border border-line bg-surface p-3 text-sm text-muted">
@@ -179,7 +175,7 @@ export function FreeEditor() {
         </label>
 
         <section>
-          <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted">Blocos de uma série</h2>
+          <h2 className="section-title mb-1">Blocos de uma série</h2>
           <p className="mb-2 text-xs text-muted">Executados nesta ordem; cada bloco tem a própria duração.</p>
           <ol className="flex flex-col gap-2">
             {steps.map((step, index) => {
@@ -330,7 +326,7 @@ export function FreeEditor() {
           </p>
         )}
 
-        <button type="submit" className="rounded-xl bg-accent px-4 py-3 font-semibold text-bg">
+        <button type="submit" className="btn btn-primary">
           {isPreset ? 'Salvar como meu circuito' : 'Salvar circuito'}
         </button>
 
@@ -338,10 +334,10 @@ export function FreeEditor() {
           !isPreset &&
           (confirmDelete ? (
             <div className="flex gap-2">
-              <button type="button" onClick={remove} className="flex-1 rounded-xl bg-danger px-4 py-3 font-semibold text-bg">
+              <button type="button" onClick={remove} className="btn btn-danger flex-1">
                 Excluir de vez
               </button>
-              <button type="button" onClick={() => setConfirmDelete(false)} className="flex-1 rounded-xl bg-surface-2 px-4 py-3">
+              <button type="button" onClick={() => setConfirmDelete(false)} className="btn btn-quiet flex-1">
                 Cancelar
               </button>
             </div>

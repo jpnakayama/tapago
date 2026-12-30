@@ -5,6 +5,7 @@ import { MUSCLE_GROUPS, type MuscleGroup, type StrengthExercise, type StrengthRo
 import { parseNumber } from '../../domain/strength';
 import { newId } from '../../lib/date';
 import { chipClass, fieldClass, labelClass } from '../MusclePicker';
+import { PageHeader } from '../register/PageHeader';
 import { WEEKDAY_SHORT } from './RoutineList';
 
 /** Exercício em edição: números ficam como texto até salvar. */
@@ -143,12 +144,7 @@ export function RoutineEditor() {
 
   return (
     <main className="mx-auto max-w-md p-4 pb-10">
-      <header className="mb-4 flex items-center gap-3">
-        <button type="button" onClick={() => navigate('/fichas')} aria-label="Voltar" className="grid size-10 place-items-center rounded-full bg-surface-2 text-lg">
-          ‹
-        </button>
-        <h1 className="text-xl font-bold">{existing ? 'Editar ficha' : 'Nova ficha'}</h1>
-      </header>
+      <PageHeader title={existing ? 'Editar ficha' : 'Nova ficha'} backTo="/fichas" />
 
       <form onSubmit={submit} className="flex flex-col gap-4">
         <div className="flex gap-3">
@@ -183,7 +179,7 @@ export function RoutineEditor() {
         </fieldset>
 
         <section>
-          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">Exercícios</h2>
+          <h2 className="section-title mb-2">Exercícios</h2>
           <ol className="flex flex-col gap-2">
             {exercises.map((x, index) => {
               const open = openId === x.id;
@@ -291,17 +287,17 @@ export function RoutineEditor() {
           </p>
         )}
 
-        <button type="submit" className="rounded-xl bg-accent px-4 py-3 font-semibold text-bg">
+        <button type="submit" className="btn btn-primary">
           Salvar ficha
         </button>
 
         {existing &&
           (confirmDelete ? (
             <div className="flex gap-2">
-              <button type="button" onClick={remove} className="flex-1 rounded-xl bg-danger px-4 py-3 font-semibold text-bg">
+              <button type="button" onClick={remove} className="btn btn-danger flex-1">
                 Excluir de vez
               </button>
-              <button type="button" onClick={() => setConfirmDelete(false)} className="flex-1 rounded-xl bg-surface-2 px-4 py-3">
+              <button type="button" onClick={() => setConfirmDelete(false)} className="btn btn-quiet flex-1">
                 Cancelar
               </button>
             </div>

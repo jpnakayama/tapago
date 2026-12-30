@@ -40,7 +40,7 @@ export function RoutineList() {
       {routines?.length === 0 && (
         <section className="rounded-2xl border border-dashed border-line p-6 text-center">
           <p className="text-muted">Monte suas fichas (Treino A, B, C…) com exercícios, séries, repetições e descanso.</p>
-          <Link to="/fichas/nova" className="mt-4 inline-block rounded-xl bg-accent px-5 py-3 font-semibold text-bg">
+          <Link to="/fichas/nova" className="btn btn-primary mt-4 inline-block">
             Criar primeira ficha
           </Link>
         </section>

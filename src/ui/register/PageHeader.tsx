@@ -1,21 +1,19 @@
 import { useNavigate } from 'react-router-dom';
 
+/** Cabeçalho das telas internas: seta de voltar e título na fonte do tema. */
 export function PageHeader({ title, subtitle, backTo }: { title: string; subtitle?: string; backTo?: string }) {
   const navigate = useNavigate();
   return (
-    <header className="mb-4 flex items-center gap-3">
+    <header className="mb-4">
       <button
         type="button"
         onClick={() => (backTo ? navigate(backTo) : navigate(-1))}
-        aria-label="Voltar"
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-2 text-lg"
+        className="display flex max-w-full items-center gap-2 text-2xl"
       >
-        ‹
+        <span aria-hidden>←</span>
+        <span className="truncate">{title}</span>
       </button>
-      <div className="min-w-0">
-        <h1 className="truncate text-xl font-bold">{title}</h1>
-        {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
-      </div>
+      {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
     </header>
   );
 }

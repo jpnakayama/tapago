@@ -37,7 +37,7 @@ export function FreeRun() {
     return (
       <main className="mx-auto max-w-md p-6">
         <p className="text-muted">Circuito não encontrado.</p>
-        <button type="button" onClick={() => navigate('/livre')} className="mt-4 rounded-xl bg-surface-2 px-4 py-3">
+        <button type="button" onClick={() => navigate('/livre')} className="btn btn-quiet mt-4">
           Voltar
         </button>
       </main>
@@ -411,7 +411,7 @@ function FinishSheet({ template, timeline, timer, activeMs, onClose, onSaved }: 
             {error}
           </p>
         )}
-        <button type="submit" className="rounded-xl bg-accent px-4 py-3 font-semibold text-bg">
+        <button type="submit" className="btn btn-primary">
           Salvar treino
         </button>
       </form>

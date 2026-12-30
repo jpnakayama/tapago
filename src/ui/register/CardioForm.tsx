@@ -141,10 +141,10 @@ export function CardioForm() {
     existing &&
     (confirmDelete ? (
       <div className="flex gap-2">
-        <button type="button" onClick={remove} className="flex-1 rounded-xl bg-danger px-4 py-3 font-semibold text-bg">
+        <button type="button" onClick={remove} className="btn btn-danger flex-1">
           Excluir de vez
         </button>
-        <button type="button" onClick={() => setConfirmDelete(false)} className="flex-1 rounded-xl bg-surface-2 px-4 py-3">
+        <button type="button" onClick={() => setConfirmDelete(false)} className="btn btn-quiet flex-1">
           Cancelar
         </button>
       </div>
