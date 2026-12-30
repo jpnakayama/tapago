@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState, type ReactNode } from 'react';
 import { repos } from '../data/repository';
+import { supabase } from '../data/supabase';
 import { CARDIO_LABEL } from '../domain/logs';
 import type { CardioActivity } from '../domain/schema';
 import {
@@ -18,6 +19,7 @@ import {
   type PeriodKind,
 } from '../domain/stats';
 import { daysInMonth, formatDateKey, monthKey, weekdayOfKey } from '../lib/date';
+import { setDemo, useDemo, useDemoAllowed } from '../lib/demo';
 import { chipClass } from './MusclePicker';
 import { MODES, MODE_DOT, MODE_LABEL } from './modes';
 import { useToday } from './useToday';
@@ -194,8 +196,10 @@ function SpeedChart({ stats, picked, onPick }: { stats: CardioStats; picked: Car
   );
 }
 
-export function Stats() {
+export function Stats({ email }: { email?: string }) {
   const today = useToday();
+  const demo = useDemo();
+  const demoAllowed = useDemoAllowed(email, supabase !== null);
   const logs = useLiveQuery(() => repos.logs.list(), []);
   const all = useMemo(() => logs ?? [], [logs]);
   const [kind, setKind] = useState<PeriodKind>('year');
@@ -221,7 +225,14 @@ export function Stats() {
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
-      <h1 className="display text-2xl">Estatísticas</h1>
+      <header className="flex items-center justify-between gap-3">
+        <h1 className="display text-2xl">Estatísticas</h1>
+        {(demoAllowed || demo) && (
+          <button type="button" onClick={() => setDemo(!demo)} className={`btn shrink-0 px-4 py-2 text-sm ${demo ? 'btn-quiet' : 'btn-primary'}`}>
+            {demo ? 'Sair da demo' : 'Ver demo 2026'}
+          </button>
+        )}
+      </header>
 
       <div className="flex gap-1.5" role="group" aria-label="Período">
         {KINDS.map((k) => (

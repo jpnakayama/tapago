@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 /**
  * Modo demonstração: abre o app como se fosse de alguém que treinou o ano de 2026 inteiro.
@@ -13,7 +13,10 @@ export const DEMO_YEAR = 2026;
 export const DEMO_USER = 'demo';
 
 /** SHA-256 do e-mail das contas que podem abrir a demonstração (o e-mail em si não fica no código). */
-const OWNER_HASHES = ['1365854723f1fac2a8fdef7f8d23a080c9e42de96ab776b36269a27057dc188c'];
+const OWNER_HASHES = [
+  'aee94bb33b19adf1edbea4be8f8fa9e7d55682d66f99bf56b200eb81d67c8a49',
+  '1365854723f1fac2a8fdef7f8d23a080c9e42de96ab776b36269a27057dc188c',
+];
 
 export function isDemo(): boolean {
   try {
@@ -52,4 +55,17 @@ export async function canUseDemo(email: string | undefined, cloud: boolean): Pro
   } catch {
     return false;
   }
+}
+
+/** Se a conta atual pode abrir a demonstração. */
+export function useDemoAllowed(email: string | undefined, cloud: boolean): boolean {
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void canUseDemo(email, cloud).then((ok) => !cancelled && setAllowed(ok));
+    return () => {
+      cancelled = true;
+    };
+  }, [email, cloud]);
+  return allowed;
 }

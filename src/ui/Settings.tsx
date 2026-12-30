@@ -1,8 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { requestSync, useSyncState, type SyncState } from '../data/syncManager';
-import { supabase } from '../data/supabase';
-import { canUseDemo, setDemo, useDemo } from '../lib/demo';
+import { useDemo } from '../lib/demo';
 import { THEMES, setTheme, useTheme } from '../lib/theme';
 import { setVoiceOn, speak, useVoiceOn, voiceSupported } from '../lib/voice';
 
@@ -29,12 +26,6 @@ export function Settings({ email, onSignOut }: Props) {
   const sync = useSyncState();
   const voiceOn = useVoiceOn();
   const demo = useDemo();
-  const navigate = useNavigate();
-  const [demoAllowed, setDemoAllowed] = useState(false);
-
-  useEffect(() => {
-    void canUseDemo(email, supabase !== null).then(setDemoAllowed);
-  }, [email]);
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-5 p-4 pb-32">
@@ -109,30 +100,6 @@ export function Settings({ email, onSignOut }: Props) {
           )}
         </div>
       </section>
-
-      {(demoAllowed || demo) && (
-        <section>
-          <h2 className={heading}>Demonstração</h2>
-          <div className={card}>
-            <p className="font-medium">{demo ? 'Você está na demonstração' : 'Ver o app com um ano de uso'}</p>
-            <p className="mt-1 text-sm text-muted">
-              {demo
-                ? 'Os dados são fictícios e ficam só neste aparelho. Seus treinos de verdade estão intactos.'
-                : 'Abre o app como se fosse de alguém que treinou 2026 inteiro. Nada é enviado para a nuvem e seus dados não mudam.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setDemo(!demo);
-                navigate('/');
-              }}
-              className={`btn mt-3 w-full ${demo ? 'btn-quiet' : 'btn-primary'}`}
-            >
-              {demo ? 'Sair da demonstração' : 'Abrir demonstração de 2026'}
-            </button>
-          </div>
-        </section>
-      )}
 
       <section>
         <h2 className={heading}>Conta</h2>

@@ -67,7 +67,7 @@ function Workspace({ userId, email, onSignOut }: { userId: string; email?: strin
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Home email={email} />} />
-          <Route path="estatisticas" element={<Stats />} />
+          <Route path="estatisticas" element={<Stats email={email} />} />
           <Route path="config" element={<Settings email={email} onSignOut={onSignOut} />} />
           <Route path="fichas" element={<RoutineList />} />
           <Route path="registrar" element={<RegisterPage />} />

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSyncState } from '../data/syncManager';
-import { useDemo } from '../lib/demo';
+import { setDemo, useDemo } from '../lib/demo';
 import { useTheme } from '../lib/theme';
 import { ChartIcon, DumbbellIcon, GearIcon, HomeIcon, ListIcon } from './icons';
 import { phraseOfTheDay } from './phrases';
@@ -56,8 +56,11 @@ export function Layout() {
   return (
     <>
       {demo && (
-        <p className="sticky top-0 z-10 bg-accent px-4 py-1.5 text-center text-xs font-semibold text-bg">
+        <p className="sticky top-0 z-10 flex items-center justify-center gap-3 bg-accent px-4 py-1.5 text-xs font-semibold text-bg">
           Demonstração · dados fictícios de 2026
+          <button type="button" onClick={() => setDemo(false)} className="underline">
+            Sair
+          </button>
         </p>
       )}
       <Outlet />
