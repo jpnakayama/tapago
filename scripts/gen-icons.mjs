@@ -1,4 +1,4 @@
-// Gera os ícones PNG do PWA (haltere claro sobre fundo escuro) sem dependências.
+// Gera os ícones PNG do PWA (halter laranja sobre fundo preto) sem dependências.
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 
@@ -22,8 +22,8 @@ const chunk = (type, data) => {
 };
 
 function png(size) {
-  const bg = [0x0b, 0x0d, 0x10];
-  const fg = [0xa3, 0xe6, 0x35];
+  const bg = [0x0e, 0x0e, 0x0e];
+  const fg = [0xff, 0x6a, 0x1a];
   // retângulos em coordenadas 0..1: barra, anilhas internas e externas
   const rects = [
     [0.3, 0.47, 0.7, 0.53],
