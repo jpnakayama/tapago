@@ -5,7 +5,12 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
 /** null quando as variáveis não estão configuradas: o app roda só com dados locais. */
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
+/**
+ * PKCE: o link de confirmação do e-mail volta com `?code=` na URL, e não com `#access_token`,
+ * que colidiria com as rotas do app (que usam o `#`).
+ */
+export const supabase: SupabaseClient | null =
+  url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null;
 
 const PAGE = 500;
 

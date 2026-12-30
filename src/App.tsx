@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HashRouter, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LOCAL_USER, openDb, setCurrentDb } from './data/db';
 import { createSupabaseRemote, supabase } from './data/supabase';
 import { startSync } from './data/syncManager';
@@ -19,28 +19,14 @@ import { StrengthRegister } from './ui/register/StrengthRegister';
 
 export function App() {
   const { loading, session } = useSession();
-  // "Sem conta": usa só o banco local deste aparelho, mesmo com a nuvem configurada.
-  const [guest, setGuest] = useState(() => localStorage.getItem(GUEST_KEY) === '1');
-
-  function changeGuest(on: boolean) {
-    if (on) localStorage.setItem(GUEST_KEY, '1');
-    else localStorage.removeItem(GUEST_KEY);
-    setGuest(on);
-  }
-
   if (loading) return <div className="p-6 text-muted">Carregando…</div>;
-  if (supabase && !session && !guest) return <Login onGuest={() => changeGuest(true)} />;
+  // Com a nuvem configurada o login é obrigatório; sem ela (desenvolvimento) o app roda só local.
+  if (supabase && !session) return <Login />;
 
   const userId = session?.user.id ?? LOCAL_USER;
-  const exit = !supabase
-    ? undefined
-    : session
-      ? { label: 'Sair', run: () => void supabase?.auth.signOut() }
-      : { label: 'Entrar', run: () => changeGuest(false) };
+  const exit = supabase && session ? { label: 'Sair', run: () => void supabase?.auth.signOut() } : undefined;
   return <Workspace key={userId} userId={userId} email={session?.user.email} exit={exit} />;
 }
-
-const GUEST_KEY = 'treinos:guest';
 
 export interface ExitAction {
   label: string;
@@ -83,6 +69,7 @@ function Workspace({ userId, email, exit }: { userId: string; email?: string; ex
         <Route path="livre/novo" element={<FreeEditor />} />
         <Route path="livre/:id/editar" element={<FreeEditor />} />
         <Route path="livre/:id/timer" element={<FreeRun />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </HashRouter>
   );

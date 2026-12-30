@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../data/supabase';
 
-export function Login({ onGuest }: { onGuest: () => void }) {
+export function Login() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -17,12 +17,13 @@ export function Login({ onGuest }: { onGuest: () => void }) {
     const { data, error } =
       mode === 'signin'
         ? await supabase.auth.signInWithPassword(credentials)
-        : await supabase.auth.signUp(credentials);
+        : // o link de confirmação do e-mail volta para o endereço em que o app está aberto
+          await supabase.auth.signUp({ ...credentials, options: { emailRedirectTo: window.location.origin } });
     setBusy(false);
     if (error) {
       setMessage({ kind: 'error', text: error.message });
     } else if (mode === 'signup' && !data.session) {
-      setMessage({ kind: 'info', text: 'Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre.' });
+      setMessage({ kind: 'info', text: 'Conta criada. Abra o link de confirmação enviado ao seu e-mail e depois entre com a senha.' });
       setMode('signin');
     }
   }
@@ -86,13 +87,6 @@ export function Login({ onGuest }: { onGuest: () => void }) {
       >
         {mode === 'signin' ? 'Ainda não tenho conta' : 'Já tenho conta'}
       </button>
-
-      <div className="border-t border-line pt-4 text-center">
-        <button type="button" onClick={onGuest} className="text-sm text-muted underline">
-          Usar sem conta por enquanto
-        </button>
-        <p className="mt-1 text-xs text-muted">Os dados ficam só neste aparelho e não vão para a conta depois.</p>
-      </div>
     </main>
   );
 }
