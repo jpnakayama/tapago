@@ -1,20 +1,49 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import type { WorkoutMode } from '../../domain/schema';
 import { formatDateKey } from '../../lib/date';
-import { MODE_BADGE } from '../modes';
+import { DumbbellIcon, HeartbeatIcon, StopwatchIcon } from '../icons';
 import { useRegisterDate } from './useRegisterDate';
 
-const OPTIONS = [
-  { mode: 'strength', to: '/registrar/musculacao', title: 'Musculação', hint: 'Escolha uma das suas fichas', icon: '◆' },
-  { mode: 'free', to: '/livre', title: 'Treino livre', hint: 'Circuito com timer', icon: '◷' },
-  { mode: 'cardio', to: '/registrar/cardio', title: 'Cardio', hint: 'Corrida, caminhada ou bike', icon: '♥' },
-] as const;
+const OPTIONS: { mode: WorkoutMode; to: string; title: string; hint: string; icon: ReactNode; card: string; tone: string }[] = [
+  {
+    mode: 'strength',
+    to: '/registrar/musculacao',
+    title: 'Musculação',
+    hint: 'Escolha uma das suas fichas',
+    icon: <DumbbellIcon className="size-10" />,
+    card: 'bg-strength/15',
+    tone: 'text-strength',
+  },
+  {
+    mode: 'free',
+    to: '/livre',
+    title: 'Treino livre',
+    hint: 'Circuito com timer',
+    icon: <StopwatchIcon className="size-10" />,
+    card: 'bg-free/15',
+    tone: 'text-free',
+  },
+  {
+    mode: 'cardio',
+    to: '/registrar/cardio',
+    title: 'Cardio',
+    hint: 'Corrida, caminhada ou bike',
+    icon: <HeartbeatIcon className="size-10" />,
+    card: 'bg-cardio/15',
+    tone: 'text-cardio',
+  },
+];
 
-/** Página "Registrar treino": escolha da modalidade. Com `?data=`, registra naquele dia. */
+/**
+ * Página "Registrar treino": três blocos que dividem a altura da tela, um por modalidade.
+ * Com `?data=`, registra naquele dia.
+ */
 export function RegisterPage() {
   const { date, today, query } = useRegisterDate();
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 p-4 pb-32">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-3 p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <header>
         <h1 className="text-2xl font-bold">Registrar treino</h1>
         <p className="text-sm text-muted first-letter:uppercase">
@@ -22,24 +51,24 @@ export function RegisterPage() {
         </p>
       </header>
 
-      <ul className="flex flex-col gap-3">
-        {OPTIONS.map((option) => (
-          <li key={option.mode}>
-            <Link to={option.to + query} className="flex items-center gap-4 rounded-3xl border border-line bg-surface p-5">
-              <span aria-hidden className={`grid size-14 shrink-0 place-items-center rounded-2xl text-2xl ${MODE_BADGE[option.mode]}`}>
-                {option.icon}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xl font-semibold">{option.title}</span>
-                <span className="text-sm text-muted">{option.hint}</span>
-              </span>
-              <span aria-hidden className="text-xl text-muted">
-                ›
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {OPTIONS.map((option) => (
+        <Link
+          key={option.mode}
+          to={option.to + query}
+          className={`flex min-h-32 flex-1 flex-col justify-between rounded-3xl p-5 active:opacity-80 ${option.card}`}
+        >
+          <span className={`flex items-start justify-between ${option.tone}`}>
+            {option.icon}
+            <span aria-hidden className="text-2xl leading-none">
+              ›
+            </span>
+          </span>
+          <span>
+            <span className="block text-3xl font-bold">{option.title}</span>
+            <span className={`text-sm font-medium ${option.tone}`}>{option.hint}</span>
+          </span>
+        </Link>
+      ))}
     </main>
   );
 }
