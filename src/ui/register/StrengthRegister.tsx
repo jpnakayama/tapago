@@ -7,13 +7,14 @@ import { buildQuickStrengthLog, routineMuscles, validateMuscles } from '../../do
 import type { MuscleGroup, StrengthRoutine } from '../../domain/schema';
 import { sessionProgress } from '../../domain/strength';
 import { formatDateKey, weekdayOfKey } from '../../lib/date';
+import { useTheme } from '../../lib/theme';
 import { MusclePicker, fieldClass, labelClass } from '../MusclePicker';
 import { Sheet } from '../Sheet';
-import { PageHeader } from './PageHeader';
 import { useRegisterDate } from './useRegisterDate';
 
 /** Registrar musculação: só escolher a ficha feita. A montagem das fichas fica na aba Fichas. */
 export function StrengthRegister() {
+  const theme = useTheme();
   const navigate = useNavigate();
   const { date, today, query } = useRegisterDate();
   const routines = useLiveQuery(async () => (await repos.routines.list()).sort((a, b) => a.code.localeCompare(b.code)), []);
@@ -32,21 +33,27 @@ export function StrengthRegister() {
     navigate(`/musculacao/${id}/treinar`);
   }
 
+  const arena = theme === 'arena';
+  const canTrain = (routine: StrengthRoutine) => isToday && routine.exercises.length > 0;
+
   return (
-    <main className="mx-auto max-w-md p-4 pb-28">
-      <PageHeader
-        title="Registrar musculação"
-        subtitle={isToday ? 'Qual ficha você fez hoje?' : `Qual ficha você fez em ${formatDateKey(date, { day: 'numeric', month: 'long' })}?`}
-        backTo={`/registrar${query}`}
-      />
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-3 p-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
+      <header>
+        <button type="button" onClick={() => navigate(`/registrar${query}`)} className="display flex items-center gap-2 text-2xl">
+          <span aria-hidden>←</span> Musculação
+        </button>
+        <p className="text-sm text-muted">
+          {isToday ? 'Qual ficha você fez hoje?' : `Qual ficha você fez em ${formatDateKey(date, { day: 'numeric', month: 'long' })}?`}
+        </p>
+      </header>
 
       {session && running && (
         <Link
           to={`/musculacao/${running.id}/treinar`}
-          className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-accent/50 bg-accent/10 p-4"
+          className="flex items-center justify-between gap-3 rounded-2xl border border-accent/50 bg-accent/10 p-4"
         >
           <span>
-            <span className="block font-semibold">Treino {running.code} em andamento</span>
+            <span className="display block">Treino {running.code} em andamento</span>
             <span className="text-sm text-muted">
               {sessionProgress(session).done} de {sessionProgress(session).total} séries feitas
             </span>
@@ -61,36 +68,73 @@ export function StrengthRegister() {
         </p>
       )}
 
-      <ul className="flex flex-col gap-3">
-        {routines?.map((routine) => {
-          const muscles = routineMuscles(routine);
-          const suggested = routine.suggestedWeekdays?.includes(weekday);
-          return (
-            <li key={routine.id} className="rounded-2xl border border-line bg-surface p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-strength/15 text-xl font-bold text-strength">
-                  {routine.code}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h2 className="font-semibold">{routine.title}</h2>
-                  <p className="text-sm text-muted">{muscles.join(', ') || 'Sem exercícios'}</p>
-                  {suggested && <p className="mt-1 text-xs text-accent">Sugerida para {isToday ? 'hoje' : 'este dia'}</p>}
-                </div>
+      {arena ? (
+        // Arena: os blocos da tela Fichas, com Registrar e Treinar em cada um.
+        <ul className="flex flex-1 flex-col gap-3">
+          {routines?.map((routine) => (
+            <li key={routine.id} className="relative flex max-h-52 min-h-36 flex-1 flex-col justify-between overflow-hidden bg-surface p-4">
+              <span aria-hidden className="display pointer-events-none absolute -top-8 -right-1 text-[12rem] leading-none text-surface-2">
+                {routine.code}
+              </span>
+              <div className="relative">
+                <p className="display text-sm text-accent">
+                  Treino {routine.code}
+                  {routine.suggestedWeekdays?.includes(weekday) && ` · sugerido ${isToday ? 'hoje' : 'neste dia'}`}
+                </p>
+                <h2 className="display text-3xl leading-[1.05]">{routine.title}</h2>
               </div>
-              <div className="mt-3 flex gap-2">
-                <button type="button" onClick={() => setChosen(routine)} className="flex-1 rounded-xl bg-accent px-4 py-3 font-semibold text-bg">
+              <div className="relative flex gap-1.5">
+                <button type="button" onClick={() => setChosen(routine)} className="display flex-[1.3] bg-accent py-3 text-bg active:opacity-80">
                   Registrar
                 </button>
-                {isToday && routine.exercises.length > 0 && (
-                  <button type="button" onClick={() => void train(routine.id)} className="rounded-xl bg-surface-2 px-4 py-3">
-                    Treinar agora
+                {canTrain(routine) && (
+                  <button type="button" onClick={() => void train(routine.id)} className="display flex-1 border border-line py-3 active:bg-surface-2">
+                    Treinar
                   </button>
                 )}
               </div>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      ) : (
+        // Rotina: a grade da tela Fichas; tocar no cartão registra, o play abre o treino guiado.
+        <ul className="grid grid-cols-2 gap-3">
+          {routines?.map((routine) => {
+            const suggested = routine.suggestedWeekdays?.includes(weekday) ?? false;
+            return (
+              <li key={routine.id} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setChosen(routine)}
+                  className={`flex aspect-square w-full flex-col justify-between rounded-3xl p-4 text-left active:opacity-80 ${
+                    suggested ? 'bg-accent text-bg' : 'bg-surface text-ink'
+                  }`}
+                >
+                  <span className="display text-6xl leading-[0.85]">{routine.code}</span>
+                  <span>
+                    <span className="display block text-lg leading-tight">{routine.title}</span>
+                    <span className={`text-xs ${suggested ? 'text-bg/80' : 'text-muted'}`}>
+                      {suggested ? `sugerida ${isToday ? 'hoje' : 'neste dia'}` : 'toque para registrar'}
+                    </span>
+                  </span>
+                </button>
+                {canTrain(routine) && (
+                  <button
+                    type="button"
+                    onClick={() => void train(routine.id)}
+                    aria-label={`Treinar agora: Treino ${routine.code}, guiado série a série`}
+                    className={`absolute top-3 right-3 grid size-11 place-items-center rounded-full pl-0.5 active:opacity-70 ${
+                      suggested ? 'bg-bg text-accent' : 'bg-ink text-bg'
+                    }`}
+                  >
+                    ▶
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
       {chosen && <QuickSheet routine={chosen} date={date} today={today} onClose={() => setChosen(null)} />}
     </main>

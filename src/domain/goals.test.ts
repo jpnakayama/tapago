@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDaysKey } from '../lib/date';
-import { computeAnnualGoal, goalYearFor, summarizeDays, daysTrainedInMonth, weeklyConsistency } from './goals';
+import { computeAnnualGoal, currentWeek, goalYearFor, summarizeDays, daysTrainedInMonth, weeklyConsistency } from './goals';
 import type { WorkoutLog } from './schema';
 
 let n = 0;
@@ -188,5 +188,17 @@ describe('daysTrainedInMonth', () => {
     expect(daysTrainedInMonth(logs, '2027-02')).toBe(1);
     expect(daysTrainedInMonth(logs, '2027-01')).toBe(1);
     expect(daysTrainedInMonth(logs, '2027-04')).toBe(0);
+  });
+});
+
+describe('currentWeek', () => {
+  it('mostra de domingo a sábado, com os dias treinados e o total de treinos', () => {
+    // 13/01/2027 é quarta; a semana vai de 10 (dom) a 16 (sáb)
+    const logs = [log('2027-01-09'), log('2027-01-10'), log('2027-01-12'), log('2027-01-12'), log('2027-01-13', { deletedAt: 'x' })];
+    const week = currentWeek(logs, '2027-01-13');
+    expect(week.days.map((d) => d.date)).toEqual(['2027-01-10', '2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15', '2027-01-16']);
+    expect(week.days.map((d) => d.trained)).toEqual([true, false, true, false, false, false, false]);
+    expect(week.days.map((d) => d.future)).toEqual([false, false, false, false, true, true, true]);
+    expect(week.workouts).toBe(3);
   });
 });

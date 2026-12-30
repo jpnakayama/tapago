@@ -20,6 +20,7 @@ import {
 import { buildFreeLog, freeLogDefaults, validateMuscles } from '../../domain/logs';
 import type { FreeWorkoutTemplate, MuscleGroup } from '../../domain/schema';
 import { scheduleTones, unlockAudio, vibrate } from '../../lib/audio';
+import { useTheme } from '../../lib/theme';
 import { useWakeLock } from '../../lib/useWakeLock';
 import { MusclePicker, fieldClass, labelClass } from '../MusclePicker';
 import { Sheet } from '../Sheet';
@@ -45,13 +46,15 @@ export function FreeRun() {
   return <Timer key={`${template.id}:${template.updatedAt}`} template={template} />;
 }
 
-const KIND_LABEL: Record<Segment['kind'], string> = { prep: 'Preparar', exercise: 'Exercício', rest: 'Intervalo' };
-const KIND_BG: Record<Segment['kind'], string> = { prep: 'bg-surface', exercise: 'bg-free/25', rest: 'bg-strength/25' };
+const KIND_LABEL: Record<Segment['kind'], string> = { prep: 'Preparar', exercise: 'Exercício', rest: 'Descanso' };
+/** Cor de cada tipo de bloco: como texto (Arena) e como fundo do cartão (Rotina). */
 const KIND_TEXT: Record<Segment['kind'], string> = { prep: 'text-ink', exercise: 'text-free', rest: 'text-strength' };
+const KIND_CARD: Record<Segment['kind'], string> = { prep: 'bg-ink', exercise: 'bg-free', rest: 'bg-strength' };
 
 /** Timer em tela cheia. Todo o tempo vem do motor por timestamp; aqui só se desenha e se agenda o som. */
 function Timer({ template }: { template: FreeWorkoutTemplate }) {
   const navigate = useNavigate();
+  const theme = useTheme();
   const timeline = useMemo(() => buildTimeline(template), [template]);
   const [state, setState] = useState<TimerState>(() => createTimer(timeline));
   const [now, setNow] = useState(() => Date.now());
@@ -125,156 +128,207 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
     navigate('/livre');
   }
 
-  const control = 'flex-1 rounded-2xl bg-ink/10 py-4 text-sm font-semibold disabled:opacity-30';
+  const arena = theme === 'arena';
+  const paused = state.status === 'paused';
+  const time = secondsLeft >= 60 ? clock(secondsLeft) : String(secondsLeft);
+  const long = secondsLeft >= 60;
+  const roundText = segment && segment.round > 0 ? `Série ${segment.round} de ${template.rounds} · ` : '';
+  const totalText = `${roundText}falta ${clock(Math.ceil(v.totalRemainingMs / 1000))}`;
+  const doneText = `${clock(Math.round(v.activeMs / 1000))} de treino`;
 
+  const begin = () => {
+    unlockAudio();
+    apply(start(timeline, Date.now()));
+  };
+  const toggle = () => {
+    unlockAudio();
+    const t = Date.now();
+    apply(state.status === 'running' ? pause(timeline, state, t) : resume(state, t));
+  };
+  const addSeconds = () => apply(addTime(timeline, state, 15_000, Date.now()));
+  const skipBlock = () => {
+    const next = skip(timeline, state, Date.now());
+    apply(next);
+    if (next.status === 'finished') setFinishing(true);
+  };
+  const restart = () => {
+    if (window.confirm('Reiniciar o treino do começo?')) apply(start(timeline, Date.now()));
+  };
+  const endNow = () => {
+    apply(pause(timeline, state, Date.now()));
+    setFinishing(true);
+  };
+
+  const primaryLabel = idle ? 'Iniciar' : finished ? 'Registrar treino' : state.status === 'running' ? 'Pausar' : 'Continuar';
+  const primaryAction = idle ? begin : finished ? () => setFinishing(true) : toggle;
+  const secondary = [
+    { label: '+15s', run: addSeconds },
+    { label: 'Pular', run: skipBlock },
+    { label: 'Reiniciar', run: restart },
+  ];
+  const nextUp = v.next ? `${v.next.label} · ${clock(v.next.durationMs / 1000)}` : 'Último bloco';
+
+  const finishSheet = finishing && (
+    <FinishSheet
+      template={template}
+      timeline={timeline}
+      timer={state}
+      activeMs={v.activeMs}
+      onClose={() => setFinishing(false)}
+      onSaved={() => {
+        cancelTones.current();
+        navigate('/', { replace: true });
+      }}
+    />
+  );
+  const footerLinks = (
+    <>
+      {active && (
+        <button type="button" onClick={endNow} className="py-1 text-sm text-muted underline">
+          Encerrar agora e registrar
+        </button>
+      )}
+      {finished && (
+        <button type="button" onClick={begin} className="py-1 text-sm text-muted underline">
+          Fazer de novo
+        </button>
+      )}
+    </>
+  );
+
+  // Arena: fundo preto, número na cor do bloco e uma barra com todos os blocos do treino.
+  if (arena) {
+    const tone = finished ? 'text-accent' : KIND_TEXT[kind];
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <header className="flex items-center justify-between gap-3">
+          <button type="button" onClick={exit} aria-label="Sair do timer" className="grid size-11 place-items-center border border-line text-xl">
+            ✕
+          </button>
+          <p className="display truncate text-sm font-medium text-muted">{finished ? template.name : totalText}</p>
+        </header>
+
+        <div className="flex h-3 items-end gap-0.5" aria-hidden>
+          {timeline.map((s, i) => {
+            const done = finished || i < state.index;
+            const current = !finished && !idle && i === state.index;
+            return (
+              <span
+                key={i}
+                className={`flex-1 ${s.kind === 'exercise' ? 'h-3' : 'h-1.5'} ${current ? 'bg-ink' : done ? 'bg-free' : 'bg-surface-2'}`}
+              />
+            );
+          })}
+        </div>
+
+        <section className="flex flex-1 flex-col items-center justify-center text-center">
+          {finished ? (
+            <>
+              <p className="display text-7xl text-accent">Concluído</p>
+              <p className="mt-2 text-muted">{doneText}</p>
+            </>
+          ) : (
+            <>
+              <p className={`display text-base ${tone}`}>{paused ? 'Pausado' : KIND_LABEL[kind]}</p>
+              <h1 className="display text-4xl leading-[1.05]">{segment?.label}</h1>
+              <p role="timer" aria-live="off" className={`display tabular-nums ${tone} ${long ? 'text-[7.5rem] leading-none' : 'text-[13rem] leading-[0.86]'}`}>
+                {time}
+              </p>
+              {segment?.instructions && <p className="max-w-xs text-sm text-muted">{segment.instructions}</p>}
+            </>
+          )}
+        </section>
+
+        {!finished && (
+          <p className="flex items-baseline justify-between gap-3 border-t border-line pt-3">
+            <span className="display text-sm font-medium text-muted">A seguir</span>
+            <span className="display truncate text-lg">{nextUp}</span>
+          </p>
+        )}
+
+        <button type="button" onClick={primaryAction} className="display bg-accent py-4 text-2xl text-bg active:opacity-80">
+          {primaryLabel}
+        </button>
+        {active && (
+          <div className="grid grid-cols-3 gap-1.5">
+            {secondary.map((b) => (
+              <button key={b.label} type="button" onClick={b.run} className="display border border-line py-3 active:bg-surface-2">
+                {b.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {footerLinks}
+        {finishSheet}
+      </main>
+    );
+  }
+
+  // Rotina: o bloco atual num cartão cheio que muda de cor, com barra de progresso.
   return (
-    <main className={`flex min-h-dvh flex-col transition-colors duration-300 ${finished ? 'bg-accent/20' : KIND_BG[kind]}`}>
-      <header className="flex items-center justify-between gap-3 p-4">
-        <button type="button" onClick={exit} aria-label="Sair do timer" className="grid size-11 place-items-center rounded-full bg-ink/10 text-lg">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <header className="flex items-center justify-between gap-3">
+        <button type="button" onClick={exit} aria-label="Sair do timer" className="grid size-11 place-items-center rounded-full bg-surface text-lg">
           ✕
         </button>
-        <div className="min-w-0 text-right">
-          <p className="truncate font-semibold">{template.name}</p>
-          <p className="text-sm tabular-nums text-muted">
-            {segment && segment.round > 0 ? `Série ${segment.round} de ${template.rounds} · ` : ''}
-            falta {clock(Math.ceil(v.totalRemainingMs / 1000))}
-          </p>
-        </div>
+        <p className="truncate text-sm text-muted">{finished ? template.name : totalText}</p>
       </header>
 
-      <section className="flex flex-1 flex-col items-center justify-center gap-2 px-4 text-center">
-        {finished ? (
-          <>
-            <p className="text-5xl font-bold text-accent">Concluído!</p>
-            <p className="text-muted">{clock(Math.round(v.activeMs / 1000))} de treino</p>
-          </>
-        ) : (
-          <>
-            <p className={`text-sm font-semibold uppercase tracking-[0.2em] ${KIND_TEXT[kind]}`}>{KIND_LABEL[kind]}</p>
-            <h1 className="text-3xl leading-tight font-bold">{segment?.label}</h1>
-            <p role="timer" aria-live="off" className="text-[9rem] leading-none font-bold tabular-nums">
-              {secondsLeft >= 60 ? clock(secondsLeft) : secondsLeft}
-            </p>
-            {segment?.instructions && <p className="max-w-xs text-muted">{segment.instructions}</p>}
-            {state.status === 'paused' && <p className="font-semibold text-accent">Pausado</p>}
-          </>
-        )}
+      <section
+        className={`flex flex-1 flex-col justify-between rounded-3xl p-5 text-bg transition-colors duration-300 ${finished ? 'bg-accent' : KIND_CARD[kind]}`}
+      >
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="rounded-full bg-bg px-3 py-1 font-semibold text-ink">
+            {finished ? 'Concluído' : paused ? 'Pausado' : KIND_LABEL[kind]}
+          </span>
+          {!finished && (
+            <span className="text-bg/80">
+              bloco {state.index + 1} de {timeline.length}
+            </span>
+          )}
+        </div>
+        <div className="text-center">
+          {finished ? (
+            <>
+              <p className="display text-6xl leading-none">Boa!</p>
+              <p className="mt-2">{doneText}</p>
+            </>
+          ) : (
+            <>
+              <p role="timer" aria-live="off" className={`display tabular-nums ${long ? 'text-8xl leading-none' : 'text-[10rem] leading-[0.9]'}`}>
+                {time}
+              </p>
+              <h1 className="display text-2xl leading-tight">{segment?.label}</h1>
+              {segment?.instructions && <p className="mx-auto mt-1 max-w-xs text-sm text-bg/80">{segment.instructions}</p>}
+            </>
+          )}
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-bg/25">
+          <div className="h-full rounded-full bg-bg" style={{ width: `${v.segmentProgress * 100}%` }} />
+        </div>
       </section>
 
       {!finished && (
-        <div className="px-4">
-          <div className="h-2 overflow-hidden rounded-full bg-ink/10">
-            <div className={`h-full ${kind === 'rest' ? 'bg-strength' : kind === 'exercise' ? 'bg-free' : 'bg-accent'}`} style={{ width: `${v.segmentProgress * 100}%` }} />
-          </div>
-          <p className="mt-2 h-6 text-center text-sm text-muted">
-            {v.next ? (
-              <>
-                A seguir: <span className="text-ink">{v.next.label}</span> · {clock(v.next.durationMs / 1000)}
-              </>
-            ) : (
-              'Último bloco'
-            )}
-          </p>
+        <p className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
+          <span className="text-sm text-muted">A seguir</span>
+          <span className="truncate font-semibold">{nextUp}</span>
+        </p>
+      )}
+
+      <button type="button" onClick={primaryAction} className="rounded-full bg-ink py-4 text-lg font-semibold text-bg active:opacity-80">
+        {primaryLabel}
+      </button>
+      {active && (
+        <div className="grid grid-cols-3 gap-2">
+          {secondary.map((b) => (
+            <button key={b.label} type="button" onClick={b.run} className="rounded-full bg-surface py-3 text-sm font-medium active:opacity-70">
+              {b.label}
+            </button>
+          ))}
         </div>
       )}
-
-      <footer className="flex flex-col gap-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {idle && (
-          <button
-            type="button"
-            onClick={() => {
-              unlockAudio();
-              apply(start(timeline, Date.now()));
-            }}
-            className="rounded-2xl bg-accent py-5 text-xl font-bold text-bg"
-          >
-            Iniciar
-          </button>
-        )}
-
-        {active && (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                unlockAudio();
-                const t = Date.now();
-                apply(state.status === 'running' ? pause(timeline, state, t) : resume(state, t));
-              }}
-              className="rounded-2xl bg-accent py-5 text-xl font-bold text-bg"
-            >
-              {state.status === 'running' ? 'Pausar' : 'Continuar'}
-            </button>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => apply(addTime(timeline, state, 15_000, Date.now()))} className={control}>
-                +15s
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = skip(timeline, state, Date.now());
-                  apply(next);
-                  if (next.status === 'finished') setFinishing(true);
-                }}
-                className={control}
-              >
-                Pular bloco
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm('Reiniciar o treino do começo?')) apply(start(timeline, Date.now()));
-                }}
-                className={control}
-              >
-                Reiniciar
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                apply(pause(timeline, state, Date.now()));
-                setFinishing(true);
-              }}
-              className="py-2 text-sm text-muted underline"
-            >
-              Encerrar agora e registrar
-            </button>
-          </>
-        )}
-
-        {finished && (
-          <>
-            <button type="button" onClick={() => setFinishing(true)} className="rounded-2xl bg-accent py-5 text-xl font-bold text-bg">
-              Registrar treino
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                unlockAudio();
-                apply(start(timeline, Date.now()));
-              }}
-              className="py-2 text-sm text-muted underline"
-            >
-              Fazer de novo
-            </button>
-          </>
-        )}
-      </footer>
-
-      {finishing && (
-        <FinishSheet
-          template={template}
-          timeline={timeline}
-          timer={state}
-          activeMs={v.activeMs}
-          onClose={() => setFinishing(false)}
-          onSaved={() => {
-            cancelTones.current();
-            navigate('/', { replace: true });
-          }}
-        />
-      )}
+      {footerLinks}
+      {finishSheet}
     </main>
   );
 }

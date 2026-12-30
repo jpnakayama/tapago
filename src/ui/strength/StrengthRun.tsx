@@ -15,6 +15,7 @@ import {
   type StrengthSession,
 } from '../../domain/strength';
 import { END_OF_REST, scheduleTones, unlockAudio, vibrate } from '../../lib/audio';
+import { useTheme, type Theme } from '../../lib/theme';
 import { useWakeLock } from '../../lib/useWakeLock';
 import { MusclePicker, fieldClass, labelClass } from '../MusclePicker';
 import { Sheet } from '../Sheet';
@@ -42,6 +43,8 @@ export function StrengthRun() {
   const routine = useLiveQuery(async () => (id ? ((await repos.routines.get(id)) ?? null) : null), [id]);
   const [session, setSession] = useState<StrengthSession | null>(null);
   const [finishing, setFinishing] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const theme = useTheme();
   const cancelTones = useRef<() => void>(() => {});
 
   useWakeLock(session !== null);
@@ -146,67 +149,109 @@ export function StrengthRun() {
 
   const rest = session.rest;
   const restLeft = rest ? Math.max(0, Math.ceil((rest.endAt - now) / 1000)) : 0;
-  const input = 'w-full rounded-lg border border-line bg-bg px-2 py-2.5 text-center tabular-nums outline-none focus:border-accent';
+  const ui = STYLE[theme];
+  const allDone = progress.total > 0 && progress.done === progress.total;
+
+  function extendRest() {
+    if (!session || !rest) return;
+    cancelTones.current();
+    const left = (rest.endAt - Date.now()) / 1000 + 15;
+    cancelTones.current = scheduleTones(END_OF_REST, left);
+    update({ ...session, rest: { ...rest, endAt: rest.endAt + 15_000, totalSeconds: Math.max(rest.totalSeconds, left) } });
+  }
+
+  function skipRest() {
+    if (!session) return;
+    cancelTones.current();
+    update({ ...session, rest: undefined });
+  }
 
   return (
-    <main className="mx-auto max-w-md p-4 pb-44">
-      <header className="sticky top-0 z-10 -mx-4 mb-4 border-b border-line bg-bg/95 px-4 py-3 backdrop-blur">
+    <main className="mx-auto max-w-md p-4 pb-48">
+      <header className="sticky top-0 z-10 -mx-4 mb-4 bg-bg/95 px-4 py-3 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold">
-              Treino {routine.code} — {routine.title}
+            <h1 className="display truncate text-xl">
+              Treino {routine.code} <span className="text-muted">· {routine.title}</span>
             </h1>
             <p className="text-sm tabular-nums text-muted">
-              {clock((now - session.startedAt) / 1000)} · {progress.done}/{progress.total} séries
+              {clock((now - session.startedAt) / 1000)} · {progress.done} de {progress.total} séries
             </p>
           </div>
-          <button type="button" onClick={() => navigate('/registrar/musculacao')} className="shrink-0 rounded-lg bg-surface-2 px-3 py-2 text-sm">
+          <button type="button" onClick={() => navigate('/registrar/musculacao')} className={ui.small}>
             Pausar
           </button>
         </div>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
+        <div className={`mt-2 h-1.5 overflow-hidden bg-surface-2 ${ui.round}`}>
+          <div className={`h-full bg-strength ${ui.round}`} style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
         </div>
       </header>
 
-      <ol className="flex flex-col gap-3">
+      <ol className={ui.list}>
         {routine.exercises.map((exercise) => {
           const sets = session.sets[exercise.id] ?? [];
-          const allDone = sets.length > 0 && sets.every((s) => s.completed);
+          const done = sets.length > 0 && sets.every((s) => s.completed);
+          const open = editing === exercise.id;
           return (
-            <li key={exercise.id} className={`rounded-2xl border bg-surface p-4 ${allDone ? 'border-accent/40' : 'border-line'}`}>
-              <h2 className="font-semibold">
-                {allDone && <span className="text-accent">✓ </span>}
-                {exercise.name}
-              </h2>
+            <li key={exercise.id} className={ui.item}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className={`display min-w-0 truncate text-xl ${done ? 'text-muted' : ''}`}>{exercise.name}</h2>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setEditing(open ? null : exercise.id)}
+                  className="shrink-0 text-sm text-accent underline"
+                >
+                  {open ? 'fechar' : 'ajustar'}
+                </button>
+              </div>
               <p className="text-sm text-muted">
                 {exercise.sets} × {exercise.reps} · descanso {exercise.restSeconds}s · {exercise.primaryMuscle}
               </p>
-              {exercise.notes && <p className="mt-1 text-sm text-muted">{exercise.notes}</p>}
+              {exercise.notes && <p className="text-sm text-muted">{exercise.notes}</p>}
 
-              <div
-                className="mt-3 grid items-center gap-2 text-xs text-muted"
-                style={{ gridTemplateColumns: '1.5rem 1fr 1fr 3rem' }}
-              >
-                <span />
-                <span className="text-center">Repetições</span>
-                <span className="text-center">Carga (kg)</span>
-                <span />
+              <div className="mt-3 flex flex-wrap gap-2">
                 {sets.map((set, index) => (
-                  <SetRow
-                    key={index}
-                    number={index + 1}
-                    name={exercise.name}
-                    set={set}
-                    inputClass={input}
-                    onChange={(change) => patchSet(exercise.id, index, change)}
-                    onToggle={() => toggleSet(exercise, index)}
-                  />
+                  <div key={index} className="flex w-14 flex-col items-center gap-1">
+                    <button
+                      type="button"
+                      aria-pressed={set.completed}
+                      aria-label={`${exercise.name}, série ${index + 1}, ${set.completed ? 'concluída' : 'marcar como concluída'}`}
+                      onClick={() => toggleSet(exercise, index)}
+                      className={`display grid size-14 place-items-center text-xl ${ui.set(set.completed)}`}
+                    >
+                      {set.completed ? '✓' : index + 1}
+                    </button>
+                    <span className="text-xs tabular-nums text-muted">
+                      {set.reps || '–'}
+                      {set.weight ? ` × ${set.weight}` : ''}
+                    </span>
+                  </div>
                 ))}
               </div>
-              <button type="button" onClick={() => addSet(exercise.id)} className="mt-2 text-sm text-muted underline">
-                + série extra
-              </button>
+
+              {open && (
+                <div className="mt-3 border-t border-line pt-3">
+                  <div className="grid items-center gap-2 text-xs text-muted" style={{ gridTemplateColumns: '1.5rem 1fr 1fr' }}>
+                    <span />
+                    <span className="text-center">Repetições</span>
+                    <span className="text-center">Carga (kg)</span>
+                    {sets.map((set, index) => (
+                      <SetRow
+                        key={index}
+                        number={index + 1}
+                        name={exercise.name}
+                        set={set}
+                        inputClass={ui.input}
+                        onChange={(change) => patchSet(exercise.id, index, change)}
+                      />
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => addSet(exercise.id)} className="mt-2 text-sm text-muted underline">
+                    + série extra
+                  </button>
+                </div>
+              )}
             </li>
           );
         })}
@@ -216,48 +261,25 @@ export function StrengthRun() {
         Descartar treino
       </button>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-md flex-col gap-3">
+      <div className="fixed inset-x-0 bottom-0 z-10 bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className="mx-auto flex max-w-md flex-col gap-2">
           {rest && (
-            <section aria-label="Descanso" className="flex items-center gap-3">
+            <section aria-label="Descanso" className={ui.rest}>
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-muted">Descanso · a seguir: {rest.label}</p>
-                <p role="timer" className="text-4xl font-bold tabular-nums text-accent">
+                <p className="truncate text-xs opacity-70">Descanso · a seguir: {rest.label}</p>
+                <p role="timer" className={`display text-4xl leading-none tabular-nums ${ui.restTime}`}>
                   {clock(restLeft)}
                 </p>
-                <div className="mt-1 h-1 overflow-hidden rounded-full bg-surface-2">
-                  <div className="h-full bg-accent" style={{ width: `${Math.min(100, (restLeft / rest.totalSeconds) * 100)}%` }} />
-                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  cancelTones.current();
-                  const left = (rest.endAt - Date.now()) / 1000 + 15;
-                  cancelTones.current = scheduleTones(END_OF_REST, left);
-                  update({ ...session, rest: { ...rest, endAt: rest.endAt + 15_000, totalSeconds: Math.max(rest.totalSeconds, left) } });
-                }}
-                className="rounded-xl bg-surface-2 px-4 py-3 font-semibold"
-              >
+              <button type="button" onClick={extendRest} className={ui.restButton}>
                 +15s
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  cancelTones.current();
-                  update({ ...session, rest: undefined });
-                }}
-                className="rounded-xl bg-surface-2 px-4 py-3 font-semibold"
-              >
+              <button type="button" onClick={skipRest} className={ui.restButton}>
                 Pular
               </button>
             </section>
           )}
-          <button
-            type="button"
-            onClick={() => setFinishing(true)}
-            className={`w-full rounded-xl px-4 py-3.5 font-semibold ${progress.done === progress.total ? 'bg-accent text-bg' : 'bg-surface-2 text-ink'}`}
-          >
+          <button type="button" onClick={() => setFinishing(true)} className={ui.finish(allDone)}>
             Finalizar treino
           </button>
         </div>
@@ -278,16 +300,58 @@ export function StrengthRun() {
   );
 }
 
+/** Aparência do treino guiado em cada tema: quadrados e linhas na Arena, cartões e círculos na Rotina. */
+const STYLE: Record<
+  Theme,
+  {
+    list: string;
+    item: string;
+    round: string;
+    small: string;
+    input: string;
+    set: (done: boolean) => string;
+    rest: string;
+    restTime: string;
+    restButton: string;
+    finish: (ready: boolean) => string;
+  }
+> = {
+  arena: {
+    list: 'flex flex-col',
+    item: 'border-b border-line py-4 first:pt-0 last:border-b-0',
+    round: '',
+    small: 'display shrink-0 border border-line px-3 py-2 text-sm',
+    input: 'w-full border border-line bg-bg px-2 py-2.5 text-center text-base text-ink tabular-nums outline-none focus:border-accent',
+    set: (done) => (done ? 'bg-strength text-bg' : 'border border-line text-muted'),
+    rest: 'flex items-center gap-2 bg-surface px-3 py-2',
+    restTime: 'text-accent',
+    restButton: 'display border border-line px-3 py-2.5 text-sm',
+    finish: (ready) => `display w-full py-3.5 text-lg ${ready ? 'bg-accent text-bg' : 'border border-line'}`,
+  },
+  rotina: {
+    list: 'flex flex-col gap-3',
+    item: 'rounded-3xl bg-surface p-4',
+    round: 'rounded-full',
+    small: 'shrink-0 rounded-full bg-surface px-4 py-2 text-sm font-medium',
+    input: 'w-full rounded-xl bg-bg px-2 py-2.5 text-center text-base text-ink tabular-nums outline-none',
+    set: (done) => `rounded-full ${done ? 'bg-strength text-bg' : 'bg-bg text-muted'}`,
+    rest: 'flex items-center gap-2 rounded-3xl bg-ink px-4 py-2.5 text-bg',
+    restTime: 'text-bg',
+    restButton: 'rounded-full bg-bg/15 px-3.5 py-2.5 text-sm font-medium',
+    finish: (ready) => `w-full rounded-full py-3.5 font-semibold ${ready ? 'bg-accent text-bg' : 'bg-surface text-ink'}`,
+  },
+};
+
 interface SetRowProps {
   number: number;
   name: string;
   set: SetDraft;
   inputClass: string;
   onChange: (change: Partial<SetDraft>) => void;
-  onToggle: () => void;
 }
 
-function SetRow({ number, name, set, inputClass, onChange, onToggle }: SetRowProps) {
+/** Linha de ajuste de uma série: repetições e carga. Marcar como feita fica nos botões acima. */
+function SetRow({ number, name, set, inputClass, onChange }: SetRowProps) {
   return (
     <>
       <span className="text-center text-sm tabular-nums">{number}</span>
@@ -296,24 +360,15 @@ function SetRow({ number, name, set, inputClass, onChange, onToggle }: SetRowPro
         aria-label={`${name}, série ${number}, repetições`}
         value={set.reps}
         onChange={(e) => onChange({ reps: e.target.value })}
-        className={`${inputClass} text-base ${set.completed ? 'text-muted' : 'text-ink'}`}
+        className={inputClass}
       />
       <input
         inputMode="decimal"
         aria-label={`${name}, série ${number}, carga em kg`}
         value={set.weight}
         onChange={(e) => onChange({ weight: e.target.value })}
-        className={`${inputClass} text-base ${set.completed ? 'text-muted' : 'text-ink'}`}
+        className={inputClass}
       />
-      <button
-        type="button"
-        aria-pressed={set.completed}
-        aria-label={`${name}, série ${number}, ${set.completed ? 'concluída' : 'marcar como concluída'}`}
-        onClick={onToggle}
-        className={`grid h-11 place-items-center rounded-lg text-lg font-bold ${set.completed ? 'bg-accent text-bg' : 'border border-line text-muted'}`}
-      >
-        ✓
-      </button>
     </>
   );
 }

@@ -3,15 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0b0d10" />
+    <meta name="theme-color" content="#0e0e0e" />
     <link rel="icon" type="image/png" href="/icon-192.png" />
     <title>Tá Pago</title>
     <script>
-      // Aplica o tema salvo antes de desenhar, para não piscar escuro no modo claro.
+      // Aplica o tema salvo antes de desenhar, para não piscar o tema errado.
+      // ("light" é o valor antigo do tema claro.)
       try {
-        if (localStorage.getItem('treinos:theme') === 'light') {
-          document.documentElement.dataset.theme = 'light';
-          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f6f3ef');
+        var t = localStorage.getItem('treinos:theme');
+        if (t === 'rotina' || t === 'light') {
+          document.documentElement.dataset.theme = 'rotina';
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3efe8');
         }
       } catch (e) {}
     </script>

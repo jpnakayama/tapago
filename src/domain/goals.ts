@@ -131,3 +131,22 @@ export function weeklyConsistency(logs: WorkoutLog[], year: number, today: strin
 export function daysTrainedInMonth(logs: WorkoutLog[], month: string): number {
   return new Set(logs.filter((l) => !l.deletedAt && l.date.startsWith(month)).map((l) => l.date)).size;
 }
+
+export interface WeekDay {
+  date: string;
+  trained: boolean;
+  future: boolean;
+}
+
+/** A semana corrente, de domingo a sábado: quais dias tiveram treino e quantos treinos no total. */
+export function currentWeek(logs: WorkoutLog[], today: string): { days: WeekDay[]; workouts: number } {
+  const start = addDaysKey(today, -weekdayOfKey(today));
+  const end = addDaysKey(start, 6);
+  const inWeek = logs.filter((l) => !l.deletedAt && l.date >= start && l.date <= end && l.date <= today);
+  const trained = new Set(inWeek.map((l) => l.date));
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = addDaysKey(start, i);
+    return { date, trained: trained.has(date), future: date > today };
+  });
+  return { days, workouts: inWeek.length };
+}

@@ -32,3 +32,20 @@ export function HeartbeatIcon({ className = 'size-8' }: Props) {
     </svg>
   );
 }
+
+export function FlameIcon({ className = 'size-8' }: Props) {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden className={className} {...stroke}>
+      <path d="M16 28c-5 0-8.5-3.6-8.5-8.2 0-3.300 1.800-5.600 3.700-7.800.4 2 1.500 3.200 2.800 3.800C13.200 11.500 15 7 19 4c-.3 3.500 1.300 5.600 3 7.800 1.500 2 2.500 4.200 2.500 7.200 0 5-3.500 9-8.500 9Z" />
+    </svg>
+  );
+}
+
+export function UserIcon({ className = 'size-6' }: Props) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-4 3.600-6 8-6s8 2 8 6" />
+    </svg>
+  );
+}

@@ -3,12 +3,14 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { repos } from '../data/repository';
 import { useSyncState } from '../data/syncManager';
-import { computeAnnualGoal, daysTrainedInMonth, goalYearFor, summarizeDays, weeklyConsistency } from '../domain/goals';
+import { computeAnnualGoal, currentWeek, daysTrainedInMonth, goalYearFor, summarizeDays, weeklyConsistency } from '../domain/goals';
 import type { WorkoutLog } from '../domain/schema';
 import { formatDateKey, yearOfKey } from '../lib/date';
+import { useTheme } from '../lib/theme';
 import { Calendar } from './Calendar';
 import { DaySheet } from './DaySheet';
-import { GoalsHero } from './Goals';
+import { ArenaHero, RotinaHero } from './Goals';
+import { UserIcon } from './icons';
 import { LogForm } from './LogForm';
 import { useToday } from './useToday';
 
@@ -24,6 +26,9 @@ export function Home({ email }: Props) {
   const today = useToday();
   const navigate = useNavigate();
   const syncFailed = useSyncState().status === 'error';
+  const theme = useTheme();
+  const Hero = theme === 'arena' ? ArenaHero : RotinaHero;
+  const userName = email?.split('@')[0];
   const [view, setView] = useState(() => monthOf(today));
   const [open, setOpen] = useState<Open>(null);
 
@@ -36,6 +41,7 @@ export function Home({ email }: Props) {
   const goal = useMemo(() => computeAnnualGoal(all, goalYear, today), [all, goalYear, today]);
   const consistency = useMemo(() => weeklyConsistency(all, goalYear, today), [all, goalYear, today]);
   const monthDays = useMemo(() => daysTrainedInMonth(all, today.slice(0, 7)), [all, today]);
+  const week = useMemo(() => currentWeek(all, today), [all, today]);
 
   function changeMonth(delta: number) {
     setView(({ year, month }) => {
@@ -50,33 +56,33 @@ export function Home({ email }: Props) {
   }
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-4 p-4 pb-32">
+    <main className="mx-auto flex max-w-md flex-col gap-5 p-4 pb-36">
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold">
+          <h1 className="display text-2xl">
             Tá Pago <span className="tabular-nums text-accent">{goalYear}</span>
           </h1>
-          {email && <p className="truncate text-sm text-muted">{email.split('@')[0]}</p>}
+          {userName && <p className="truncate text-sm text-muted">{userName}</p>}
         </div>
         <Link
           to="/config"
           aria-label={syncFailed ? 'Configurações (falha ao sincronizar)' : 'Configurações'}
-          className="relative grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted"
+          className={`relative grid size-11 shrink-0 place-items-center ${
+            theme === 'arena' ? 'display rounded-full border border-line text-sm text-ink' : 'rounded-xl bg-ink text-bg'
+          }`}
         >
-          <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-            <circle cx="12" cy="8" r="4" />
-            <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
-          </svg>
+          {theme === 'arena' && userName ? userName.slice(0, 2) : <UserIcon />}
           {syncFailed && <span className="absolute top-0 right-0 size-3 rounded-full bg-danger ring-2 ring-bg" />}
         </Link>
       </header>
 
-      <GoalsHero
+      <Hero
         goal={goal}
         started={yearOfKey(today) >= goalYear}
         consistency={consistency}
         monthName={formatDateKey(today, { month: 'long' })}
         monthDays={monthDays}
+        week={week}
       />
 
       <Calendar

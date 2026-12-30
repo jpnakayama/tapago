@@ -1,5 +1,5 @@
 import { requestSync, useSyncState, type SyncState } from '../data/syncManager';
-import { setTheme, useTheme, type Theme } from '../lib/theme';
+import { THEMES, setTheme, useTheme } from '../lib/theme';
 import { PageHeader } from './register/PageHeader';
 
 const SYNC_LABEL: Record<SyncState['status'], string> = {
@@ -9,11 +9,6 @@ const SYNC_LABEL: Record<SyncState['status'], string> = {
   offline: 'Sem internet — salvo no aparelho',
   error: 'Falha ao sincronizar',
 };
-
-const THEMES: { id: Theme; label: string }[] = [
-  { id: 'dark', label: 'Escuro' },
-  { id: 'light', label: 'Claro' },
-];
 
 interface Props {
   email?: string;
@@ -34,17 +29,18 @@ export function Settings({ email, onSignOut }: Props) {
       <PageHeader title="Configurações" backTo="/" />
 
       <section>
-        <h2 className={heading}>Aparência</h2>
-        <div className={`${card} grid grid-cols-2 gap-1 p-1`}>
+        <h2 className={heading}>Tema</h2>
+        <div className="grid grid-cols-2 gap-2">
           {THEMES.map((t) => (
             <button
               key={t.id}
               type="button"
               aria-pressed={theme === t.id}
               onClick={() => setTheme(t.id)}
-              className={`rounded-xl py-3 font-medium ${theme === t.id ? 'bg-accent text-bg' : 'text-muted'}`}
+              className={`rounded-2xl border p-4 text-left ${theme === t.id ? 'border-accent bg-accent/10' : 'border-line bg-surface'}`}
             >
-              {t.label}
+              <span className="display block text-xl">{t.name}</span>
+              <span className="mt-1 block text-sm text-muted">{t.hint}</span>
             </button>
           ))}
         </div>

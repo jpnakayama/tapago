@@ -1,18 +1,23 @@
 import { useSyncExternalStore } from 'react';
 
-export type Theme = 'dark' | 'light';
+export type Theme = 'arena' | 'rotina';
+
+export const THEMES: { id: Theme; name: string; hint: string }[] = [
+  { id: 'arena', name: 'Arena', hint: 'Escuro, números gigantes, cara de placar' },
+  { id: 'rotina', name: 'Rotina', hint: 'Claro, arredondado, foco na semana' },
+];
 
 const KEY = 'treinos:theme';
-const BAR_COLOR: Record<Theme, string> = { dark: '#0b0d10', light: '#f6f3ef' };
+const BAR_COLOR: Record<Theme, string> = { arena: '#0e0e0e', rotina: '#f3efe8' };
 const listeners = new Set<() => void>();
 
 export function getTheme(): Theme {
-  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  return document.documentElement.dataset.theme === 'rotina' ? 'rotina' : 'arena';
 }
 
 /** Aplica e guarda o tema neste aparelho. O index.html reaplica antes do app carregar. */
 export function setTheme(theme: Theme): void {
-  if (theme === 'light') document.documentElement.dataset.theme = 'light';
+  if (theme === 'rotina') document.documentElement.dataset.theme = 'rotina';
   else delete document.documentElement.dataset.theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOR[theme]);
   try {
