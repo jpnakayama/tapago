@@ -1,48 +1,29 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { repos } from '../data/repository';
-import { requestSync, useSyncState, type SyncState } from '../data/syncManager';
-import { computeAnnualGoal, goalYearFor, summarizeDays, weeklyConsistency, workoutsInMonth } from '../domain/goals';
+import { useSyncState } from '../data/syncManager';
+import { computeAnnualGoal, daysTrainedInMonth, goalYearFor, summarizeDays, weeklyConsistency } from '../domain/goals';
 import type { WorkoutLog } from '../domain/schema';
 import { formatDateKey, yearOfKey } from '../lib/date';
-import { setTheme, useTheme } from '../lib/theme';
 import { Calendar } from './Calendar';
 import { DaySheet } from './DaySheet';
 import { GoalsHero } from './Goals';
 import { LogForm } from './LogForm';
 import { useToday } from './useToday';
 
-const SYNC_LABEL: Record<SyncState['status'], string> = {
-  off: 'Só neste aparelho',
-  idle: 'Sincronizado',
-  syncing: 'Sincronizando…',
-  offline: 'Sem internet',
-  error: 'Falha ao sincronizar',
-};
-
-const SYNC_DOT: Record<SyncState['status'], string> = {
-  off: 'bg-muted',
-  idle: 'bg-accent',
-  syncing: 'bg-accent animate-pulse',
-  offline: 'bg-free',
-  error: 'bg-danger',
-};
-
 type Open = { kind: 'day'; date: string } | { kind: 'edit'; log: WorkoutLog } | null;
 
 interface Props {
   email?: string;
-  exit?: { label: string; run: () => void };
 }
 
 const monthOf = (key: string) => ({ year: yearOfKey(key), month: Number(key.slice(5, 7)) - 1 });
 
-export function Home({ email, exit }: Props) {
+export function Home({ email }: Props) {
   const today = useToday();
   const navigate = useNavigate();
-  const theme = useTheme();
-  const sync = useSyncState();
+  const syncFailed = useSyncState().status === 'error';
   const [view, setView] = useState(() => monthOf(today));
   const [open, setOpen] = useState<Open>(null);
 
@@ -54,7 +35,7 @@ export function Home({ email, exit }: Props) {
   const goalYear = goalYearFor(today);
   const goal = useMemo(() => computeAnnualGoal(all, goalYear, today), [all, goalYear, today]);
   const consistency = useMemo(() => weeklyConsistency(all, goalYear, today), [all, goalYear, today]);
-  const monthWorkouts = useMemo(() => workoutsInMonth(all, today.slice(0, 7)), [all, today]);
+  const monthDays = useMemo(() => daysTrainedInMonth(all, today.slice(0, 7)), [all, today]);
 
   function changeMonth(delta: number) {
     setView(({ year, month }) => {
@@ -72,51 +53,30 @@ export function Home({ email, exit }: Props) {
     <main className="mx-auto flex max-w-md flex-col gap-4 p-4 pb-32">
       <header className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold">Treinos</h1>
-          <button
-            type="button"
-            onClick={() => requestSync(0)}
-            disabled={sync.status === 'off' || sync.status === 'syncing'}
-            title={sync.error}
-            className="mt-0.5 flex max-w-full items-center gap-1.5 text-xs text-muted"
-          >
-            <span className={`size-2 shrink-0 rounded-full ${SYNC_DOT[sync.status]}`} />
-            <span className="truncate">
-              {SYNC_LABEL[sync.status]}
-              {email ? ` · ${email}` : ''}
-            </span>
-          </button>
+          <h1 className="text-2xl font-bold">
+            Tá Pago <span className="tabular-nums text-accent">{goalYear}</span>
+          </h1>
+          {email && <p className="truncate text-sm text-muted">{email.split('@')[0]}</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="mr-1 text-2xl font-bold tabular-nums text-accent">{goalYear}</span>
-          <button
-            type="button"
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            aria-label={theme === 'dark' ? 'Mudar para o tema claro' : 'Mudar para o tema escuro'}
-            className="grid size-10 place-items-center rounded-lg border border-line text-lg text-muted"
-          >
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
-          {exit && (
-            <button type="button" onClick={exit.run} className="rounded-lg border border-line px-3 py-2 text-sm text-muted">
-              {exit.label}
-            </button>
-          )}
-        </div>
+        <Link
+          to="/config"
+          aria-label={syncFailed ? 'Configurações (falha ao sincronizar)' : 'Configurações'}
+          className="relative grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+          </svg>
+          {syncFailed && <span className="absolute top-0 right-0 size-3 rounded-full bg-danger ring-2 ring-bg" />}
+        </Link>
       </header>
-
-      {sync.status === 'error' && sync.error && (
-        <p role="alert" className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
-          {sync.error}
-        </p>
-      )}
 
       <GoalsHero
         goal={goal}
         started={yearOfKey(today) >= goalYear}
         consistency={consistency}
         monthName={formatDateKey(today, { month: 'long' })}
-        monthWorkouts={monthWorkouts}
+        monthDays={monthDays}
       />
 
       <Calendar

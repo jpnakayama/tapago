@@ -7,6 +7,7 @@ import { useSession } from './data/useSession';
 import { Login } from './ui/Login';
 import { Home } from './ui/Home';
 import { Layout } from './ui/Layout';
+import { Settings } from './ui/Settings';
 import { FreeList } from './ui/free/FreeList';
 import { FreeEditor } from './ui/free/FreeEditor';
 import { FreeRun } from './ui/free/FreeRun';
@@ -24,17 +25,12 @@ export function App() {
   if (supabase && !session) return <Login />;
 
   const userId = session?.user.id ?? LOCAL_USER;
-  const exit = supabase && session ? { label: 'Sair', run: () => void supabase?.auth.signOut() } : undefined;
-  return <Workspace key={userId} userId={userId} email={session?.user.email} exit={exit} />;
-}
-
-export interface ExitAction {
-  label: string;
-  run: () => void;
+  const signOut = supabase && session ? () => void supabase?.auth.signOut() : undefined;
+  return <Workspace key={userId} userId={userId} email={session?.user.email} onSignOut={signOut} />;
 }
 
 /** Abre o banco local da conta e liga a sincronização enquanto ela estiver em uso. */
-function Workspace({ userId, email, exit }: { userId: string; email?: string; exit?: ExitAction }) {
+function Workspace({ userId, email, onSignOut }: { userId: string; email?: string; onSignOut?: () => void }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -56,7 +52,8 @@ function Workspace({ userId, email, exit }: { userId: string; email?: string; ex
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Home email={email} exit={exit} />} />
+          <Route index element={<Home email={email} />} />
+          <Route path="config" element={<Settings email={email} onSignOut={onSignOut} />} />
           <Route path="fichas" element={<RoutineList />} />
           <Route path="registrar" element={<RegisterPage />} />
           <Route path="registrar/musculacao" element={<StrengthRegister />} />

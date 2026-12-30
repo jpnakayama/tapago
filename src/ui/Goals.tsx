@@ -18,11 +18,11 @@ interface Props {
   started: boolean;
   consistency: WeeklyConsistency;
   monthName: string;
-  monthWorkouts: number;
+  monthDays: number;
 }
 
 /** Cartão de destaque da Início: dias treinados no ano, a meta da vez e duas métricas de apoio. */
-export function GoalsHero({ goal, started, consistency, monthName, monthWorkouts }: Props) {
+export function GoalsHero({ goal, started, consistency, monthName, monthDays }: Props) {
   const next = goal.nextMilestone;
   const percent = next ? Math.round((next.completedDays / next.target) * 100) : 100;
 
@@ -61,9 +61,9 @@ export function GoalsHero({ goal, started, consistency, monthName, monthWorkouts
           <dt className="mt-1 text-xs text-muted">das semanas com 4 treinos ou mais</dt>
         </div>
         <div className="rounded-2xl bg-surface-2 p-3">
-          <dd className="text-2xl font-bold tabular-nums">{monthWorkouts}</dd>
+          <dd className="text-2xl font-bold tabular-nums">{monthDays}</dd>
           <dt className="mt-1 text-xs text-muted">
-            {monthWorkouts === 1 ? 'treino' : 'treinos'} em {monthName}
+            {monthDays === 1 ? 'dia treinado' : 'dias treinados'} em {monthName}
           </dt>
         </div>
       </dl>

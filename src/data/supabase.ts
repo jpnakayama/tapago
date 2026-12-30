@@ -3,6 +3,8 @@ import type { PushRow, RemoteRow, RemoteStore } from './sync';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+/** `npm run dev:local` liga este modo para desenvolver sem login. */
+const localOnly = import.meta.env.VITE_LOCAL_ONLY === '1';
 
 /** null quando as variáveis não estão configuradas: o app roda só com dados locais. */
 /**
@@ -10,7 +12,7 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
  * que colidiria com as rotas do app (que usam o `#`).
  */
 export const supabase: SupabaseClient | null =
-  url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null;
+  url && key && !localOnly ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null;
 
 const PAGE = 500;
 

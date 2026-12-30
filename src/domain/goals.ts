@@ -127,7 +127,7 @@ export function weeklyConsistency(logs: WorkoutLog[], year: number, today: strin
   return { weeksHit, weeksCounted, percent: weeksCounted ? Math.round((weeksHit / weeksCounted) * 100) : null };
 }
 
-/** Treinos registrados no mês `YYYY-MM` (conta treinos, não dias). */
-export function workoutsInMonth(logs: WorkoutLog[], month: string): number {
-  return logs.filter((l) => !l.deletedAt && l.date.startsWith(month)).length;
+/** Dias com ao menos um treino no mês `YYYY-MM` (conta dias, não treinos). */
+export function daysTrainedInMonth(logs: WorkoutLog[], month: string): number {
+  return new Set(logs.filter((l) => !l.deletedAt && l.date.startsWith(month)).map((l) => l.date)).size;
 }

@@ -33,7 +33,7 @@ export function Login() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
       <header>
-        <h1 className="text-3xl font-bold">Treinos</h1>
+        <h1 className="text-3xl font-bold">Tá Pago</h1>
         <p className="mt-1 text-muted">{mode === 'signin' ? 'Entre na sua conta' : 'Crie sua conta'}</p>
       </header>
 

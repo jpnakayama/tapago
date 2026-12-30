@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addDaysKey } from '../lib/date';
-import { computeAnnualGoal, goalYearFor, summarizeDays, weeklyConsistency, workoutsInMonth } from './goals';
+import { computeAnnualGoal, goalYearFor, summarizeDays, daysTrainedInMonth, weeklyConsistency } from './goals';
 import type { WorkoutLog } from './schema';
 
 let n = 0;
@@ -182,10 +182,11 @@ describe('weeklyConsistency', () => {
   });
 });
 
-describe('workoutsInMonth', () => {
-  it('conta os treinos do mês, sem os excluídos', () => {
+describe('daysTrainedInMonth', () => {
+  it('conta os dias treinados do mês: dois treinos no mesmo dia valem um, excluídos não contam', () => {
     const logs = [log('2027-01-31'), log('2027-02-01'), log('2027-02-01'), log('2027-02-15', { deletedAt: 'x' }), log('2027-03-01')];
-    expect(workoutsInMonth(logs, '2027-02')).toBe(2);
-    expect(workoutsInMonth(logs, '2027-04')).toBe(0);
+    expect(daysTrainedInMonth(logs, '2027-02')).toBe(1);
+    expect(daysTrainedInMonth(logs, '2027-01')).toBe(1);
+    expect(daysTrainedInMonth(logs, '2027-04')).toBe(0);
   });
 });

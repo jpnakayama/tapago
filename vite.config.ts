@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'Treinos',
-        short_name: 'Treinos',
+        name: 'Tá Pago',
+        short_name: 'Tá Pago',
         description: 'Planejamento e registro pessoal de exercícios',
         lang: 'pt-BR',
         display: 'standalone',

@@ -33,6 +33,7 @@ Sem as variáveis de ambiente abaixo, o app roda só com dados locais e sem logi
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | servidor de desenvolvimento |
+| `npm run dev:local` | servidor na porta 5184 que ignora as chaves do Supabase: abre sem login, com dados só no navegador |
 | `npm test` | testes unitários |
 | `npm run typecheck` | checagem de tipos |
 | `npm run build` | checagem de tipos + build de produção em `dist/` |
