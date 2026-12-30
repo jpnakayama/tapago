@@ -1,0 +1,391 @@
+[
+  {
+    "id": "preset-tabata-classico",
+    "name": "Tabata Clássico (Full Body)",
+    "description": "Protocolo tradicional de 4 minutos de alta intensidade usando apenas o peso do corpo.",
+    "category": "tabata",
+    "equipmentNeeded": false,
+    "rounds": 4,
+    "restBetweenRoundsSeconds": 0,
+    "defaultMuscleGroups": [
+      "Cardio / Full Body",
+      "Quadríceps",
+      "Core / Abdômen"
+    ],
+    "isSystemPreset": true,
+    "steps": [
+      {
+        "id": "t1-1",
+        "type": "exercise",
+        "label": "Polichinelo",
+        "durationSeconds": 20,
+        "muscleGroups": [
+          "Cardio / Full Body"
+        ]
+      },
+      {
+        "id": "t1-2",
+        "type": "rest",
+        "label": "Descanso",
+        "durationSeconds": 10
+      },
+      {
+        "id": "t1-3",
+        "type": "exercise",
+        "label": "Agachamento livre",
+        "durationSeconds": 20,
+        "muscleGroups": [
+          "Quadríceps",
+          "Glúteos"
+        ]
+      },
+      {
+        "id": "t1-4",
+        "type": "rest",
+        "label": "Descanso",
+        "durationSeconds": 10
+      }
+    ]
+  },
+  {
+    "id": "preset-assimetrico-120-30",
+    "name": "Condicionamento Assimétrico (120s / 30s)",
+    "description": "Bloco longo de resistência cardiovascular seguido de tiro curto de força/core.",
+    "category": "bodyweight_hiit",
+    "equipmentNeeded": false,
+    "rounds": 3,
+    "restBetweenRoundsSeconds": 30,
+    "defaultMuscleGroups": [
+      "Cardio / Full Body",
+      "Core / Abdômen"
+    ],
+    "isSystemPreset": true,
+    "steps": [
+      {
+        "id": "a1-1",
+        "type": "exercise",
+        "label": "Corrida estacionária / Joelho alto",
+        "durationSeconds": 120,
+        "muscleGroups": [
+          "Cardio / Full Body"
+        ]
+      },
+      {
+        "id": "a1-2",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 10
+      },
+      {
+        "id": "a1-3",
+        "type": "exercise",
+        "label": "Mountain Climber",
+        "durationSeconds": 30,
+        "muscleGroups": [
+          "Core / Abdômen",
+          "Cardio / Full Body"
+        ]
+      },
+      {
+        "id": "a1-4",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 10
+      }
+    ]
+  },
+  {
+    "id": "preset-core-10m",
+    "name": "Core de Aço (10 min)",
+    "description": "Sequência focada em estabilidade e resistência abdominal sem equipamentos.",
+    "category": "core",
+    "equipmentNeeded": false,
+    "rounds": 3,
+    "restBetweenRoundsSeconds": 30,
+    "defaultMuscleGroups": [
+      "Core / Abdômen"
+    ],
+    "isSystemPreset": true,
+    "steps": [
+      {
+        "id": "c1-1",
+        "type": "exercise",
+        "label": "Prancha isométrica",
+        "durationSeconds": 45,
+        "muscleGroups": [
+          "Core / Abdômen"
+        ]
+      },
+      {
+        "id": "c1-2",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 15
+      },
+      {
+        "id": "c1-3",
+        "type": "exercise",
+        "label": "Abdominal bicicleta",
+        "durationSeconds": 40,
+        "muscleGroups": [
+          "Core / Abdômen"
+        ]
+      },
+      {
+        "id": "c1-4",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 15
+      },
+      {
+        "id": "c1-5",
+        "type": "exercise",
+        "label": "Elevação de pernas",
+        "durationSeconds": 35,
+        "muscleGroups": [
+          "Core / Abdômen"
+        ]
+      },
+      {
+        "id": "c1-6",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 15
+      },
+      {
+        "id": "c1-7",
+        "type": "exercise",
+        "label": "Prancha lateral (alternar)",
+        "durationSeconds": 40,
+        "muscleGroups": [
+          "Core / Abdômen"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "preset-inferiores-bw",
+    "name": "Pernas & Glúteos (Peso Corporal)",
+    "description": "Circuito para fortalecimento de membros inferiores em casa.",
+    "category": "bodyweight_hiit",
+    "equipmentNeeded": false,
+    "rounds": 3,
+    "restBetweenRoundsSeconds": 45,
+    "defaultMuscleGroups": [
+      "Quadríceps",
+      "Glúteos",
+      "Posterior de Coxa"
+    ],
+    "isSystemPreset": true,
+    "steps": [
+      {
+        "id": "p1-1",
+        "type": "exercise",
+        "label": "Agachamento sumô",
+        "durationSeconds": 45,
+        "muscleGroups": [
+          "Quadríceps",
+          "Glúteos"
+        ]
+      },
+      {
+        "id": "p1-2",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 15
+      },
+      {
+        "id": "p1-3",
+        "type": "exercise",
+        "label": "Afundo alternado",
+        "durationSeconds": 45,
+        "muscleGroups": [
+          "Quadríceps",
+          "Glúteos"
+        ]
+      },
+      {
+        "id": "p1-4",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 15
+      },
+      {
+        "id": "p1-5",
+        "type": "exercise",
+        "label": "Elevação pélvica (ponte)",
+        "durationSeconds": 45,
+        "muscleGroups": [
+          "Glúteos",
+          "Posterior de Coxa"
+        ]
+      },
+      {
+        "id": "p1-6",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 15
+      },
+      {
+        "id": "p1-7",
+        "type": "exercise",
+        "label": "Isometria na parede (Wall Sit)",
+        "durationSeconds": 30,
+        "muscleGroups": [
+          "Quadríceps"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "preset-superiores-bw",
+    "name": "Superiores em Casa",
+    "description": "Empurrar e estabilizar usando o próprio peso corporal.",
+    "category": "bodyweight_hiit",
+    "equipmentNeeded": false,
+    "rounds": 3,
+    "restBetweenRoundsSeconds": 40,
+    "defaultMuscleGroups": [
+      "Peito",
+      "Ombros",
+      "Tríceps",
+      "Core / Abdômen"
+    ],
+    "isSystemPreset": true,
+    "steps": [
+      {
+        "id": "s1-1",
+        "type": "exercise",
+        "label": "Flexão de braços",
+        "durationSeconds": 40,
+        "muscleGroups": [
+          "Peito",
+          "Tríceps",
+          "Ombros"
+        ]
+      },
+      {
+        "id": "s1-2",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 20
+      },
+      {
+        "id": "s1-3",
+        "type": "exercise",
+        "label": "Prancha toque no ombro",
+        "durationSeconds": 40,
+        "muscleGroups": [
+          "Ombros",
+          "Core / Abdômen"
+        ]
+      },
+      {
+        "id": "s1-4",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 20
+      },
+      {
+        "id": "s1-5",
+        "type": "exercise",
+        "label": "Mergulho no sofá/cadeira (Tríceps)",
+        "durationSeconds": 35,
+        "muscleGroups": [
+          "Tríceps",
+          "Peito"
+        ]
+      },
+      {
+        "id": "s1-6",
+        "type": "rest",
+        "label": "Intervalo",
+        "durationSeconds": 20
+      },
+      {
+        "id": "s1-7",
+        "type": "exercise",
+        "label": "Superman (isometria lombar)",
+        "durationSeconds": 30,
+        "muscleGroups": [
+          "Costas",
+          "Glúteos"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "preset-mobilidade-express",
+    "name": "Mobilidade & Soltura Express",
+    "description": "Ideal para dias de descanso ativo, pré-treino ou fim do expediente.",
+    "category": "mobility",
+    "equipmentNeeded": false,
+    "rounds": 2,
+    "restBetweenRoundsSeconds": 10,
+    "defaultMuscleGroups": [
+      "Costas",
+      "Glúteos",
+      "Posterior de Coxa"
+    ],
+    "isSystemPreset": true,
+    "steps": [
+      {
+        "id": "m1-1",
+        "type": "exercise",
+        "label": "Gato-vaca (mobilidade torácica/lombar)",
+        "durationSeconds": 45,
+        "muscleGroups": [
+          "Costas"
+        ]
+      },
+      {
+        "id": "m1-2",
+        "type": "rest",
+        "label": "Transição",
+        "durationSeconds": 10
+      },
+      {
+        "id": "m1-3",
+        "type": "exercise",
+        "label": "Alongamento de flexor do quadril",
+        "durationSeconds": 45,
+        "muscleGroups": [
+          "Glúteos",
+          "Quadríceps"
+        ]
+      },
+      {
+        "id": "m1-4",
+        "type": "rest",
+        "label": "Transição",
+        "durationSeconds": 10
+      },
+      {
+        "id": "m1-5",
+        "type": "exercise",
+        "label": "Postura da criança (Child's Pose)",
+        "durationSeconds": 45,
+        "muscleGroups": [
+          "Costas",
+          "Ombros"
+        ]
+      },
+      {
+        "id": "m1-6",
+        "type": "rest",
+        "label": "Transição",
+        "durationSeconds": 10
+      },
+      {
+        "id": "m1-7",
+        "type": "exercise",
+        "label": "Rotação de tronco deitado",
+        "durationSeconds": 45,
+        "muscleGroups": [
+          "Costas",
+          "Core / Abdômen"
+        ]
+      }
+    ]
+  }
+]
