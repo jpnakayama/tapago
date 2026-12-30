@@ -146,3 +146,46 @@ describe('sincronização', () => {
     expect((await b.repos.templates.list()).filter((t) => !t.isSystemPreset)).toHaveLength(1);
   });
 });
+
+describe('fichas compartilhadas', () => {
+  it('a ficha de uma conta chega à outra mesmo que seja mais antiga que a última sincronização dela', async () => {
+    const remote = fakeRemote();
+    const me = device();
+    const partner = device();
+
+    // eu já tinha uma ficha na nuvem antes de as fichas serem compartilhadas
+    const mine = await me.repos.routines.save({ code: 'A', title: 'Peito', exercises: [] });
+    await syncOnce(me.db, remote);
+
+    // a outra conta cria a dela e sincroniza várias vezes (o cursor dela avança)
+    await partner.repos.routines.save({ code: 'B', title: 'Pernas', exercises: [] });
+    await syncOnce(partner.db, remote);
+    await syncOnce(partner.db, remote);
+
+    expect((await partner.repos.routines.list()).map((r) => r.code).sort()).toEqual(['A', 'B']);
+    await syncOnce(me.db, remote);
+    expect((await me.repos.routines.list()).map((r) => r.code).sort()).toEqual(['A', 'B']);
+
+    // a edição feita por uma conta vale para a outra
+    await wait();
+    await partner.repos.routines.save({ ...mine, title: 'Peito e ombros' });
+    await syncOnce(partner.db, remote);
+    await syncOnce(me.db, remote);
+    expect((await me.repos.routines.get(mine.id))?.title).toBe('Peito e ombros');
+  });
+
+  it('as fichas são sempre baixadas por inteiro; treinos seguem usando o cursor', async () => {
+    const calls: [string, string | null][] = [];
+    const inner = fakeRemote();
+    const remote = { ...inner, pull: (table: string, since: string | null) => (calls.push([table, since]), inner.pull(table, since)) };
+    const a = device();
+    await a.repos.routines.save({ code: 'A', title: 'Peito', exercises: [] });
+    await a.repos.logs.save(log());
+    await syncOnce(a.db, remote);
+    await syncOnce(a.db, remote);
+    await syncOnce(a.db, remote);
+    const third = calls.slice(-3);
+    expect(third.find(([t]) => t === 'strength_routines')?.[1]).toBeNull();
+    expect(third.find(([t]) => t === 'workout_logs')?.[1]).not.toBeNull();
+  });
+});

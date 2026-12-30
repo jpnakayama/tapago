@@ -21,8 +21,12 @@ export interface RemoteStore {
   push(table: string, rows: PushRow[]): Promise<void>;
 }
 
-export const SYNC_TABLES: { local: TableName; remote: string }[] = [
-  { local: 'routines', remote: 'strength_routines' },
+/**
+ * `shared`: a tabela é lida por todas as contas (fichas compartilhadas). Ela é sempre baixada
+ * inteira, sem cursor, para que linhas antigas de outras contas apareçam; é uma tabela pequena.
+ */
+export const SYNC_TABLES: { local: TableName; remote: string; shared?: boolean }[] = [
+  { local: 'routines', remote: 'strength_routines', shared: true },
   { local: 'templates', remote: 'free_templates' },
   { local: 'logs', remote: 'workout_logs' },
 ];
@@ -39,10 +43,10 @@ export interface SyncResult {
 export async function syncOnce(db: GymDB, remote: RemoteStore): Promise<SyncResult> {
   const result: SyncResult = { pulled: 0, pushed: 0 };
 
-  for (const { local, remote: remoteName } of SYNC_TABLES) {
+  for (const { local, remote: remoteName, shared } of SYNC_TABLES) {
     const table = db.table(local);
     const cursorKey = `pull:${remoteName}`;
-    const cursor = (await db.meta.get(cursorKey))?.value ?? null;
+    const cursor = shared ? null : ((await db.meta.get(cursorKey))?.value ?? null);
 
     const rows = await remote.pull(remoteName, cursor);
     for (const row of rows) {
@@ -55,7 +59,7 @@ export async function syncOnce(db: GymDB, remote: RemoteStore): Promise<SyncResu
       if (applied) result.pulled++;
     }
     const last = rows.at(-1);
-    if (last) await db.meta.put({ key: cursorKey, value: last.server_updated_at });
+    if (last && !shared) await db.meta.put({ key: cursorKey, value: last.server_updated_at });
 
     const dirty = await table.where('dirty').equals(1).toArray();
     if (dirty.length === 0) continue;

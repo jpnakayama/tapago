@@ -31,6 +31,7 @@ export const END_OF_REST: Tone[] = [
 export function scheduleTones(tones: Tone[], delaySeconds = 0): () => void {
   if (!ctx) return () => {};
   const audio = ctx;
+  if (audio.state === 'suspended') void audio.resume();
   const start = audio.currentTime + Math.max(0, delaySeconds);
   const nodes = tones.map((tone) => {
     const osc = audio.createOscillator();

@@ -1,5 +1,6 @@
 import { requestSync, useSyncState, type SyncState } from '../data/syncManager';
 import { THEMES, setTheme, useTheme } from '../lib/theme';
+import { setVoiceOn, speak, useVoiceOn, voiceSupported } from '../lib/voice';
 import { PageHeader } from './register/PageHeader';
 
 const SYNC_LABEL: Record<SyncState['status'], string> = {
@@ -23,6 +24,7 @@ const heading = 'section-title mb-2';
 export function Settings({ email, onSignOut }: Props) {
   const theme = useTheme();
   const sync = useSyncState();
+  const voiceOn = useVoiceOn();
 
   return (
     <main className="mx-auto flex max-w-md flex-col gap-5 p-4 pb-32">
@@ -43,6 +45,33 @@ export function Settings({ email, onSignOut }: Props) {
               <span className="mt-1 block text-sm text-muted">{t.hint}</span>
             </button>
           ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className={heading}>Timer</h2>
+        <div className={`${card} flex items-center justify-between gap-3`}>
+          <div className="min-w-0">
+            <p className="font-medium">Voz anunciando os exercícios</p>
+            <p className="mt-1 text-sm text-muted">
+              {voiceSupported() ? 'Diz o nome do exercício e avisa o descanso. Os bips continuam.' : 'Este aparelho não tem voz disponível.'}
+            </p>
+          </div>
+          {voiceSupported() && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={voiceOn}
+              aria-label="Voz anunciando os exercícios"
+              onClick={() => {
+                setVoiceOn(!voiceOn);
+                if (!voiceOn) speak('Voz ligada');
+              }}
+              className={`btn shrink-0 px-4 py-2 text-sm ${voiceOn ? 'btn-primary' : 'btn-quiet'}`}
+            >
+              {voiceOn ? 'Ligada' : 'Desligada'}
+            </button>
+          )}
         </div>
       </section>
 

@@ -23,7 +23,7 @@ export function RoutineList() {
       <header className="flex items-center justify-between gap-3">
         <div>
           <h1 className="display text-2xl">Fichas</h1>
-          <p className="text-sm text-muted">Seus treinos de musculação</p>
+          <p className="text-sm text-muted">Compartilhadas entre as contas</p>
         </div>
         <Link
           to="/fichas/nova"

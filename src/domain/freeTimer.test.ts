@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addTime, buildTimeline, completedRounds, createTimer, pause, planTones, resume, skip, start, tick, view } from './freeTimer';
+import { addTime, announcement, buildTimeline, completedRounds, createTimer, pause, planTones, resume, skip, start, tick, view } from './freeTimer';
 import type { FreeTimerStep } from './schema';
 
 const steps: FreeTimerStep[] = [
@@ -154,5 +154,48 @@ describe('planTones', () => {
     const timeline = buildTimeline({ steps: steps.slice(0, 2), rounds: 1 }, 0);
     const tones = planTones(timeline, 0, s(2.5));
     expect(tones.map((t) => t.at).slice(0, 3)).toEqual([0.5, 1.5, 2.5]);
+  });
+});
+
+describe('um bloco por vez', () => {
+  it('limitar o plano ao bloco atual não inclui os bips dos seguintes', () => {
+    const timeline = buildTimeline(asymmetric, 0);
+    const tones = planTones(timeline, 0, s(120), 1);
+    expect(tones.map((t) => t.at)).toEqual([117, 118, 119, 120]);
+    // no último bloco, o plano de um só bloco termina com as três notas finais
+    const last = timeline.length - 1;
+    expect(planTones(timeline, last, s(10), 1).map((t) => t.at)).toEqual([7, 8, 9, 10, 10.22, 10.44]);
+  });
+
+  it('replanejar a cada bloco pelo relógio da tela não acumula atraso', () => {
+    // mesmo que cada troca seja percebida 80 ms atrasada, o bip de cada bloco cai no fim real dele
+    const timeline = buildTimeline(asymmetric, 0);
+    let state = start(timeline, T0);
+    for (let i = 0; i < 6; i++) {
+      const realEnd = state.endsAt;
+      const noticedAt = realEnd + 80;
+      state = tick(timeline, state, noticedAt);
+      const plan = planTones(timeline, state.index, state.endsAt - noticedAt, 1);
+      const transition = plan.find((t) => t.duration === 0.45)!;
+      expect(noticedAt + transition.at * 1000).toBeCloseTo(state.endsAt);
+    }
+  });
+});
+
+describe('anúncio por voz', () => {
+  const timeline = buildTimeline({ steps: steps.slice(0, 2), rounds: 2 }, 5);
+
+  it('na preparação e no descanso diz o que vem a seguir', () => {
+    expect(announcement(timeline, start(timeline, T0))).toBe('Prepare-se. A seguir, Exercício 1');
+    const rest = tick(timeline, start(timeline, T0), T0 + s(5 + 121));
+    expect(timeline[rest.index].kind).toBe('rest');
+    expect(announcement(timeline, rest)).toBe('Descanso. A seguir, Exercício 1');
+  });
+
+  it('no exercício diz o nome; no último descanso só "Descanso"; no fim, que concluiu', () => {
+    expect(announcement(timeline, tick(timeline, start(timeline, T0), T0 + s(6)))).toBe('Exercício 1');
+    const lastRest = tick(timeline, start(timeline, T0), T0 + s(5 + 130 + 121));
+    expect(announcement(timeline, lastRest)).toBe('Descanso');
+    expect(announcement(timeline, tick(timeline, start(timeline, T0), T0 + s(999)))).toBe('Treino concluído');
   });
 });

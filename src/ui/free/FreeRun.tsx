@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { repos } from '../../data/repository';
 import {
   addTime,
+  announcement,
   buildTimeline,
   completedRounds,
   createTimer,
@@ -21,6 +22,7 @@ import { buildFreeLog, freeLogDefaults, validateMuscles } from '../../domain/log
 import type { FreeWorkoutTemplate, MuscleGroup } from '../../domain/schema';
 import { scheduleTones, unlockAudio, vibrate } from '../../lib/audio';
 import { useTheme } from '../../lib/theme';
+import { speak, stopSpeaking } from '../../lib/voice';
 import { useWakeLock } from '../../lib/useWakeLock';
 import { MusclePicker, fieldClass, labelClass } from '../MusclePicker';
 import { Sheet } from '../Sheet';
@@ -50,6 +52,8 @@ const KIND_LABEL: Record<Segment['kind'], string> = { prep: 'Preparar', exercise
 /** Cor de cada tipo de bloco: como texto (Arena) e como fundo do cartão (Rotina). */
 const KIND_TEXT: Record<Segment['kind'], string> = { prep: 'text-ink', exercise: 'text-free', rest: 'text-strength' };
 const KIND_CARD: Record<Segment['kind'], string> = { prep: 'bg-ink', exercise: 'bg-free', rest: 'bg-strength' };
+/** Tom que sobe pela tela da Arena conforme o bloco avança. */
+const KIND_FILL: Record<Segment['kind'], string> = { prep: 'bg-ink/10', exercise: 'bg-free/25', rest: 'bg-strength/25' };
 
 /** Timer em tela cheia. Todo o tempo vem do motor por timestamp; aqui só se desenha e se agenda o som. */
 function Timer({ template }: { template: FreeWorkoutTemplate }) {
@@ -60,16 +64,36 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
   const [now, setNow] = useState(() => Date.now());
   const [finishing, setFinishing] = useState(false);
   const stateRef = useRef(state);
-  const cancelTones = useRef<() => void>(() => {});
+  const pendingTones = useRef<(() => void)[]>([]);
+  const lastSync = useRef(0);
 
   useWakeLock(state.status === 'running' || state.status === 'paused');
 
-  /** Reagenda todos os bips restantes a partir do estado dado. */
-  function reschedule(next: TimerState) {
-    cancelTones.current();
-    cancelTones.current =
-      next.status === 'running' ? scheduleTones(planTones(timeline, next.index, next.endsAt - Date.now())) : () => {};
+  function cancelTones() {
+    pendingTones.current.forEach((cancel) => cancel());
+    pendingTones.current = [];
   }
+
+  /**
+   * Agenda só os bips do bloco atual, medindo o que falta pelo relógio da tela. Agendar o treino
+   * inteiro de uma vez deixava os bips atrasados: o relógio do áudio não anda igual ao da tela.
+   */
+  function scheduleCurrent(next: TimerState) {
+    if (next.status !== 'running') return;
+    lastSync.current = Date.now();
+    pendingTones.current.push(scheduleTones(planTones(timeline, next.index, next.endsAt - lastSync.current, 1)));
+  }
+
+  /** Descarta o que estava agendado e refaz os bips do bloco atual. */
+  function reschedule(next: TimerState) {
+    cancelTones();
+    scheduleCurrent(next);
+  }
+
+  const announce = (next: TimerState) => {
+    const text = announcement(timeline, next);
+    if (text) speak(text);
+  };
 
   function commit(next: TimerState) {
     stateRef.current = next;
@@ -77,10 +101,12 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
     setNow(Date.now());
   }
 
-  /** Ação do usuário: muda o estado e refaz o plano de som. */
+  /** Ação do usuário: muda o estado e refaz o plano de som. Trocar de bloco também é anunciado. */
   function apply(next: TimerState) {
+    const moved = next.index !== stateRef.current.index || next.status === 'finished' || stateRef.current.status === 'idle';
     commit(next);
     reschedule(next);
+    if (moved && next.status !== 'paused') announce(next);
   }
 
   useEffect(() => {
@@ -92,8 +118,13 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
       if (next !== current) {
         vibrate(next.status === 'finished' ? [200, 100, 200, 100, 400] : 150);
         commit(next);
+        // Não cancela nada aqui: o tom da troca, agendado pelo bloco anterior, ainda está tocando.
+        scheduleCurrent(next);
+        announce(next);
         if (next.status === 'finished') setFinishing(true);
       } else {
+        // Em blocos longos, realinha os bips a cada 10 s, longe da contagem final.
+        if (t - lastSync.current > 10_000 && current.endsAt - t > 4_000) reschedule(current);
         setNow(t);
       }
     };
@@ -112,7 +143,14 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.status, timeline]);
 
-  useEffect(() => () => cancelTones.current(), []);
+  useEffect(
+    () => () => {
+      cancelTones();
+      stopSpeaking();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const v = view(timeline, state, now);
   const segment = v.segment;
@@ -124,12 +162,16 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
 
   function exit() {
     if (active && !window.confirm('Sair do timer? O treino em andamento será perdido.')) return;
-    cancelTones.current();
+    cancelTones();
+    stopSpeaking();
     navigate('/livre');
   }
 
   const arena = theme === 'arena';
   const paused = state.status === 'paused';
+  // No descanso e na preparação, o destaque vai para o que vem a seguir.
+  const upNext = !finished && kind !== 'exercise' ? v.next : undefined;
+  const fill = active ? v.segmentProgress * 100 : 0;
   const time = secondsLeft >= 60 ? clock(secondsLeft) : String(secondsLeft);
   const long = secondsLeft >= 60;
   const roundText = segment && segment.round > 0 ? `Série ${segment.round} de ${template.rounds} · ` : '';
@@ -176,7 +218,7 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
       activeMs={v.activeMs}
       onClose={() => setFinishing(false)}
       onSaved={() => {
-        cancelTones.current();
+        cancelTones();
         navigate('/', { replace: true });
       }}
     />
@@ -201,6 +243,11 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
     const tone = finished ? 'text-accent' : KIND_TEXT[kind];
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div
+          aria-hidden
+          className={`pointer-events-none fixed inset-x-0 bottom-0 -z-10 transition-[height] duration-150 ease-linear ${KIND_FILL[kind]}`}
+          style={{ height: `${fill}%` }}
+        />
         <header className="flex items-center justify-between gap-3">
           <button type="button" onClick={exit} aria-label="Sair do timer" className="grid size-11 place-items-center border border-line text-xl">
             ✕
@@ -230,16 +277,27 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
           ) : (
             <>
               <p className={`display text-base ${tone}`}>{paused ? 'Pausado' : KIND_LABEL[kind]}</p>
-              <h1 className="display text-4xl leading-[1.05]">{segment?.label}</h1>
-              <p role="timer" aria-live="off" className={`display tabular-nums ${tone} ${long ? 'text-[7.5rem] leading-none' : 'text-[13rem] leading-[0.86]'}`}>
+              {!upNext && <h1 className="display text-4xl leading-[1.05]">{segment?.label}</h1>}
+              <p
+                role="timer"
+                aria-live="off"
+                className={`display tabular-nums ${tone} ${long ? 'text-[7.5rem] leading-none' : upNext ? 'text-[10rem] leading-[0.86]' : 'text-[13rem] leading-[0.86]'}`}
+              >
                 {time}
               </p>
-              {segment?.instructions && <p className="max-w-xs text-sm text-muted">{segment.instructions}</p>}
+              {upNext && (
+                <div className="mt-3 w-full border-t border-line pt-3">
+                  <p className="display text-sm font-medium text-muted">A seguir · {clock(upNext.durationMs / 1000)}</p>
+                  <h1 className="display text-5xl leading-[1.02]">{upNext.label}</h1>
+                  {upNext.instructions && <p className="mx-auto mt-1 max-w-xs text-sm text-muted">{upNext.instructions}</p>}
+                </div>
+              )}
+              {!upNext && segment?.instructions && <p className="max-w-xs text-sm text-muted">{segment.instructions}</p>}
             </>
           )}
         </section>
 
-        {!finished && (
+        {!finished && !upNext && (
           <p className="flex items-baseline justify-between gap-3 border-t border-line pt-3">
             <span className="display text-sm font-medium text-muted">A seguir</span>
             <span className="display truncate text-lg">{nextUp}</span>
@@ -275,9 +333,14 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
       </header>
 
       <section
-        className={`flex flex-1 flex-col justify-between rounded-3xl p-5 text-bg transition-colors duration-300 ${finished ? 'bg-accent' : KIND_CARD[kind]}`}
+        className={`relative flex flex-1 flex-col justify-between overflow-hidden rounded-3xl p-5 text-bg transition-colors duration-300 ${finished ? 'bg-accent' : KIND_CARD[kind]}`}
       >
-        <div className="flex items-center justify-between gap-3 text-sm">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 bg-ink/25 transition-[height] duration-150 ease-linear"
+          style={{ height: `${fill}%` }}
+        />
+        <div className="relative flex items-center justify-between gap-3 text-sm">
           <span className="rounded-full bg-bg px-3 py-1 font-semibold text-ink">
             {finished ? 'Concluído' : paused ? 'Pausado' : KIND_LABEL[kind]}
           </span>
@@ -287,7 +350,7 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
             </span>
           )}
         </div>
-        <div className="text-center">
+        <div className="relative text-center">
           {finished ? (
             <>
               <p className="display text-6xl leading-none">Boa!</p>
@@ -295,20 +358,32 @@ function Timer({ template }: { template: FreeWorkoutTemplate }) {
             </>
           ) : (
             <>
-              <p role="timer" aria-live="off" className={`display tabular-nums ${long ? 'text-8xl leading-none' : 'text-[10rem] leading-[0.9]'}`}>
+              <p
+                role="timer"
+                aria-live="off"
+                className={`display tabular-nums ${long ? 'text-8xl leading-none' : upNext ? 'text-[8rem] leading-[0.9]' : 'text-[10rem] leading-[0.9]'}`}
+              >
                 {time}
               </p>
-              <h1 className="display text-2xl leading-tight">{segment?.label}</h1>
-              {segment?.instructions && <p className="mx-auto mt-1 max-w-xs text-sm text-bg/80">{segment.instructions}</p>}
+              {upNext ? (
+                <div className="mx-auto mt-3 max-w-xs rounded-2xl bg-bg px-4 py-3 text-ink">
+                  <p className="text-sm text-muted">A seguir · {clock(upNext.durationMs / 1000)}</p>
+                  <h1 className="display text-3xl leading-tight">{upNext.label}</h1>
+                  {upNext.instructions && <p className="mt-1 text-sm text-muted">{upNext.instructions}</p>}
+                </div>
+              ) : (
+                <>
+                  <h1 className="display text-2xl leading-tight">{segment?.label}</h1>
+                  {segment?.instructions && <p className="mx-auto mt-1 max-w-xs text-sm text-bg/80">{segment.instructions}</p>}
+                </>
+              )}
             </>
           )}
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-bg/25">
-          <div className="h-full rounded-full bg-bg" style={{ width: `${v.segmentProgress * 100}%` }} />
-        </div>
+        <div />
       </section>
 
-      {!finished && (
+      {!finished && !upNext && (
         <p className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3">
           <span className="text-sm text-muted">A seguir</span>
           <span className="truncate font-semibold">{nextUp}</span>

@@ -42,7 +42,7 @@ Sem as variáveis de ambiente abaixo, o app roda só com dados locais e sem logi
 ## Configurando o Supabase
 
 1. Crie um projeto em [supabase.com](https://supabase.com).
-2. No **SQL Editor**, rode o conteúdo de [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). Ele cria as três tabelas de sincronização, com acesso restrito ao dono de cada linha.
+2. No **SQL Editor**, rode, nesta ordem, o conteúdo de [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) e de [`supabase/migrations/0002_fichas_compartilhadas.sql`](supabase/migrations/0002_fichas_compartilhadas.sql). O primeiro cria as três tabelas de sincronização, com acesso restrito ao dono de cada linha; o segundo libera a leitura das fichas de musculação para todas as contas.
 3. Em **Authentication → URL Configuration**, coloque o endereço publicado do app em **Site URL** e também em **Redirect URLs** (acrescente `http://localhost:5173` para desenvolver). É para esse endereço que o link de confirmação do e-mail volta.
 4. Copie `.env.example` para `.env.local` e preencha:
 
@@ -68,6 +68,7 @@ Para instalar no Android, abra o endereço no Chrome e escolha **Instalar app** 
 - Cada conta tem o próprio banco IndexedDB no aparelho; tudo é lido e gravado ali primeiro, por isso o app funciona offline.
 - A sincronização baixa o que mudou na nuvem e sobe o que mudou no aparelho ao abrir o app, ao voltar a ter internet e logo após cada gravação.
 - Se o mesmo registro foi alterado em dois aparelhos, vale a edição mais recente. Exclusões também são sincronizadas.
+- As fichas de musculação são compartilhadas: todas as contas do projeto veem e editam as mesmas fichas. Treinos registrados e circuitos de treino livre são de cada conta.
 - No Supabase, cada registro é guardado inteiro em uma coluna JSON, então mudanças no modelo do app não exigem migração do banco.
 - O treino de musculação em andamento fica salvo no aparelho e pode ser retomado se o app fechar. O timer do treino livre não: se o app fechar, ele recomeça.
 

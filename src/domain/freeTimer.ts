@@ -159,6 +159,17 @@ export function view(timeline: Segment[], state: TimerState, now: number): Timer
   };
 }
 
+/** O que a voz diz ao entrar em um bloco: o nome do exercício, ou o descanso e o que vem depois. */
+export function announcement(timeline: Segment[], state: TimerState): string | null {
+  if (state.status === 'finished') return 'Treino concluído';
+  const segment = timeline[state.index];
+  if (!segment) return null;
+  if (segment.kind === 'exercise') return segment.label;
+  const nextExercise = timeline.slice(state.index + 1).find((s) => s.kind === 'exercise');
+  const lead = segment.kind === 'prep' ? 'Prepare-se' : 'Descanso';
+  return nextExercise ? `${lead}. A seguir, ${nextExercise.label}` : lead;
+}
+
 /** Séries completas até o ponto em que o treino está. */
 export function completedRounds(timeline: Segment[], state: TimerState, totalRounds: number): number {
   if (state.status === 'finished') return totalRounds;
@@ -176,14 +187,16 @@ export interface PlannedTone {
 const COUNTDOWN = { frequency: 660, duration: 0.12 };
 
 /**
- * Todos os bips do ponto atual até o fim do treino: contagem 3-2-1 antes de cada troca,
- * tom agudo ao começar exercício, grave ao começar intervalo e três notas no final.
- * Agendar tudo de uma vez no relógio do áudio mantém os bips na hora mesmo se a página atrasar.
+ * Bips a partir do ponto atual: contagem 3-2-1 antes de cada troca, tom agudo ao começar
+ * exercício, grave ao começar intervalo e três notas no final.
+ * `segments` limita quantos blocos entram no plano. O timer agenda um bloco por vez, porque o
+ * relógio do áudio se afasta do relógio da tela com o tempo e um plano longo sai de sincronia.
  */
-export function planTones(timeline: Segment[], index: number, remainingMs: number): PlannedTone[] {
+export function planTones(timeline: Segment[], index: number, remainingMs: number, segments = Infinity): PlannedTone[] {
   const tones: PlannedTone[] = [];
   let boundary = remainingMs / 1000; // fim do bloco `i`, em segundos a partir de agora
-  for (let i = index; i < timeline.length; i++) {
+  const last = Math.min(timeline.length, index + segments);
+  for (let i = index; i < last; i++) {
     if (i > index) boundary += timeline[i].durationMs / 1000;
     const available = i === index ? remainingMs / 1000 : timeline[i].durationMs / 1000;
     for (const before of [3, 2, 1]) {

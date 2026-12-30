@@ -44,11 +44,13 @@ export function StrengthRun() {
   const [session, setSession] = useState<StrengthSession | null>(null);
   const [finishing, setFinishing] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [mode, setModeState] = useState<GuidedMode>(readMode);
   const theme = useTheme();
   const cancelTones = useRef<() => void>(() => {});
 
   useWakeLock(session !== null);
-  const now = useNow(session !== null, session?.rest ? 200 : 1000);
+  // Só o descanso precisa de relógio; o treino em si não é cronometrado.
+  const now = useNow(Boolean(session?.rest), 200);
 
   // Retoma o treino salvo desta ficha ou começa um novo com as últimas cargas usadas.
   useEffect(() => {
@@ -132,6 +134,30 @@ export function StrengthRun() {
     startRest(exercise.restSeconds, label, next);
   }
 
+  function setMode(next: GuidedMode) {
+    setModeState(next);
+    try {
+      localStorage.setItem(MODE_KEY, next);
+    } catch {
+      /* vale só para esta sessão */
+    }
+    // O descanso automático só existe no modo completo.
+    if (next === 'simple' && session?.rest) {
+      cancelTones.current();
+      update({ ...session, rest: undefined });
+    }
+  }
+
+  /** Modo simples: um toque marca (ou desmarca) o exercício inteiro, com todas as séries. */
+  function toggleExercise(exerciseId: string) {
+    if (!session) return;
+    const current = session.sets[exerciseId] ?? [];
+    const complete = !current.every((s) => s.completed);
+    if (complete) vibrate(30);
+    const sets = current.map((s) => ({ ...s, completed: complete }));
+    update({ ...session, sets: { ...session.sets, [exerciseId]: sets }, rest: undefined });
+  }
+
   function addSet(exerciseId: string) {
     if (!session) return;
     const current = session.sets[exerciseId];
@@ -150,6 +176,16 @@ export function StrengthRun() {
   const rest = session.rest;
   const restLeft = rest ? Math.max(0, Math.ceil((rest.endAt - now) / 1000)) : 0;
   const ui = STYLE[theme];
+  const simple = mode === 'simple';
+  const exercisesDone = routine.exercises.filter((e) => {
+    const sets = session.sets[e.id] ?? [];
+    return sets.length > 0 && sets.every((s) => s.completed);
+  }).length;
+  const bar = simple
+    ? exercisesDone / Math.max(1, routine.exercises.length)
+    : progress.total
+      ? progress.done / progress.total
+      : 0;
   const allDone = progress.total > 0 && progress.done === progress.total;
 
   function extendRest() {
@@ -175,7 +211,7 @@ export function StrengthRun() {
               Treino {routine.code} <span className="text-muted">· {routine.title}</span>
             </h1>
             <p className="text-sm tabular-nums text-muted">
-              {clock((now - session.startedAt) / 1000)} · {progress.done} de {progress.total} séries
+              {simple ? `${exercisesDone} de ${routine.exercises.length} exercícios` : `${progress.done} de ${progress.total} séries`}
             </p>
           </div>
           <button type="button" onClick={() => navigate('/registrar/musculacao')} className={ui.small}>
@@ -183,7 +219,14 @@ export function StrengthRun() {
           </button>
         </div>
         <div className={`mt-2 h-1.5 overflow-hidden bg-surface-2 ${ui.round}`}>
-          <div className={`h-full bg-strength ${ui.round}`} style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 0}%` }} />
+          <div className={`h-full bg-strength ${ui.round}`} style={{ width: `${bar * 100}%` }} />
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-1" role="group" aria-label="Modo do treino">
+          {MODES.map((m) => (
+            <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setMode(m.id)} className={ui.mode(mode === m.id)}>
+              {m.label}
+            </button>
+          ))}
         </div>
       </header>
 
@@ -192,6 +235,32 @@ export function StrengthRun() {
           const sets = session.sets[exercise.id] ?? [];
           const done = sets.length > 0 && sets.every((s) => s.completed);
           const open = editing === exercise.id;
+          if (simple) {
+            const weight = sets.find((s) => s.weight)?.weight;
+            return (
+              <li key={exercise.id} className={ui.item}>
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h2 className={`display text-xl leading-tight ${done ? 'text-muted line-through' : ''}`}>{exercise.name}</h2>
+                    <p className="text-sm text-muted">
+                      {exercise.sets} × {exercise.reps}
+                      {weight ? ` · ${weight} kg` : ''} · {exercise.primaryMuscle}
+                    </p>
+                    {exercise.notes && <p className="text-sm text-muted">{exercise.notes}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={done}
+                    aria-label={`${exercise.name}, ${done ? 'concluído' : 'marcar como concluído'}`}
+                    onClick={() => toggleExercise(exercise.id)}
+                    className={`display grid size-14 shrink-0 place-items-center text-2xl ${ui.set(done)}`}
+                  >
+                    ✓
+                  </button>
+                </div>
+              </li>
+            );
+          }
           return (
             <li key={exercise.id} className={ui.item}>
               <div className="flex items-baseline justify-between gap-3">
@@ -300,6 +369,25 @@ export function StrengthRun() {
   );
 }
 
+/**
+ * Simples: só a lista de exercícios, com um check em cada um.
+ * Completo: um check por série, descanso automático e ajuste de repetições e carga.
+ */
+type GuidedMode = 'simple' | 'full';
+const MODE_KEY = 'treinos:guided-mode';
+const MODES: { id: GuidedMode; label: string }[] = [
+  { id: 'simple', label: 'Simples' },
+  { id: 'full', label: 'Completo' },
+];
+
+function readMode(): GuidedMode {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'full' ? 'full' : 'simple';
+  } catch {
+    return 'simple';
+  }
+}
+
 /** Aparência do treino guiado em cada tema: quadrados e linhas na Arena, cartões e círculos na Rotina. */
 const STYLE: Record<
   Theme,
@@ -310,6 +398,7 @@ const STYLE: Record<
     small: string;
     input: string;
     set: (done: boolean) => string;
+    mode: (on: boolean) => string;
     rest: string;
     restTime: string;
     restButton: string;
@@ -323,6 +412,7 @@ const STYLE: Record<
     small: 'display shrink-0 border border-line px-3 py-2 text-sm',
     input: 'w-full border border-line bg-bg px-2 py-2.5 text-center text-base text-ink tabular-nums outline-none focus:border-accent',
     set: (done) => (done ? 'bg-strength text-bg' : 'border border-line text-muted'),
+    mode: (on) => `display py-2 text-sm ${on ? 'bg-ink text-bg' : 'bg-surface text-muted'}`,
     rest: 'flex items-center gap-2 bg-surface px-3 py-2',
     restTime: 'text-accent',
     restButton: 'display border border-line px-3 py-2.5 text-sm',
@@ -335,6 +425,7 @@ const STYLE: Record<
     small: 'shrink-0 rounded-full bg-surface px-4 py-2 text-sm font-medium',
     input: 'w-full rounded-xl bg-bg px-2 py-2.5 text-center text-base text-ink tabular-nums outline-none',
     set: (done) => `rounded-full ${done ? 'bg-strength text-bg' : 'bg-bg text-muted'}`,
+    mode: (on) => `rounded-full py-2 text-sm font-medium ${on ? 'bg-ink text-bg' : 'bg-surface text-muted'}`,
     rest: 'flex items-center gap-2 rounded-3xl bg-ink px-4 py-2.5 text-bg',
     restTime: 'text-bg',
     restButton: 'rounded-full bg-bg/15 px-3.5 py-2.5 text-sm font-medium',
@@ -385,7 +476,8 @@ function FinishSheet({ routine, session, onClose, onSaved }: FinishProps) {
   const today = useToday();
   const progress = sessionProgress(session);
   const [date, setDate] = useState(today);
-  const [duration, setDuration] = useState(() => String(Math.max(1, Math.round((Date.now() - session.startedAt) / 60_000))));
+  // O treino não é cronometrado; a duração é opcional e fica em branco.
+  const [duration, setDuration] = useState('');
   const [groups, setGroups] = useState<MuscleGroup[]>(() => sessionMuscles(routine, session));
   const [custom, setCustom] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
@@ -422,7 +514,7 @@ function FinishSheet({ routine, session, onClose, onSaved }: FinishProps) {
             <input type="date" required max={today} value={date} onChange={(e) => setDate(e.target.value)} className={fieldClass} />
           </label>
           <label className={labelClass}>
-            Duração (min)
+            Duração (min, opcional)
             <input type="number" inputMode="numeric" min={1} max={600} value={duration} onChange={(e) => setDuration(e.target.value)} className={fieldClass} />
           </label>
         </div>
